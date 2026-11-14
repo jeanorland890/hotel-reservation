@@ -1,57 +1,43 @@
-import { User } from "lucide-react";
+import React, { useState } from 'react';
 
-export const Avatar = ({
-  src,
-  alt = "Avatar",
-  name,
-  size = "md",
-  variant = "circular",
-  className = "",
-  ...rest
-}) => {
-  const sizes = {
-    sm: "w-8 h-8 text-xs",
-    md: "w-10 h-10 text-sm",
-    lg: "w-12 h-12 text-base",
-    xl: "w-16 h-16 text-lg",
-  };
-
-  const iconSizes = {
-    sm: 16,
-    md: 20,
-    lg: 24,
-    xl: 32,
-  };
-
-  const variants = {
-    circular: "rounded-full",
-    rounded: "rounded-xl",
-    square: "rounded-none",
-  };
-
-  const getInitials = (str) => {
-    if (!str) return "";
-    const parts = str.trim().split(" ");
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    return str.substring(0, 2).toUpperCase();
-  };
-
-  return (
-    <div
-      className={`relative inline-flex items-center justify-center font-medium bg-gray-200 text-gray-700 overflow-hidden select-none ${sizes[size] || sizes.md} ${variants[variant] || variants.circular} ${className}`}
-      {...rest}
-    >
-      {src ? (
-        <img src={src} alt={alt} className="w-full h-full object-cover" />
-      ) : name ? (
-        <span>{getInitials(name)}</span>
-      ) : (
-        <User size={iconSizes[size] || 20} className="text-gray-400" />
-      )}
-    </div>
-  );
+const sizes = {
+	sm: "w-8 h-8 text-xs",
+	md: "w-10 h-10 text-sm",
+	lg: "w-14 h-14 text-lg"
+};
+const dots = {
+	online: "bg-green-500",
+	offline: "bg-slate-400",
+	busy: "bg-red-500"
 };
 
-export default Avatar;
+export default function Avatar({ name = "", src, size = "md", status }) {
+	const [broken, setBroken] = useState(false);
+	const initials = name
+		.split(" ")
+		.filter(Boolean)
+		.slice(0, 2)
+		.map(w => w[0].toUpperCase())
+		.join("");
+	return (
+		<span className={`relative inline-flex shrink-0 ${sizes[size]}`}>
+			{src && !broken ? (
+				<img
+					src={src}
+					alt={name}
+					onError={() => setBroken(true)}
+					className="w-full h-full rounded-full object-cover"
+				/>
+			) : (
+				<span className="w-full h-full rounded-full bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center">
+					{initials || "?"}
+				</span>
+			)}
+			{status && (
+				<span
+					className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-white ${dots[status]}`}
+				/>
+			)}
+		</span>
+	);
+}
