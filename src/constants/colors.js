@@ -20,4 +20,4 @@ export const colors = {
   rose: "#DB2777",
   violet: "#7C3AED",
   marron: "#78350F",
-} as const;
+};

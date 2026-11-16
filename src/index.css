@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+@theme {
+  --color-jaune: #FFD700;
+  --color-bleu: #2563EB;
+  --color-gris-charbon: #17212E;
+  --color-vert: #16A34A;
+  --color-rouge: #DC2626;
+  --color-orange: #EA580C;
+  --color-blanc: #FFFFFF;
+  --color-noir: #000000;
+  --color-gris: #6B7280;
+  --color-gris-clair: #F3F4F6;
+  --color-gris-fonce: #1F2937;
+  --color-bleu-clair: #EFF6FF;
+  --color-rose: #DB2777;
+  --color-violet: #7C3AED;
+  --color-marron: #78350F;
+}
+
+*{
+  box-sizing: border-box;
+}

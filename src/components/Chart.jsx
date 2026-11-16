@@ -1,4 +1,3 @@
-import React from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -20,14 +19,22 @@ export default function Chart({
     <div style={{ width: "100%", height }}>
       <ResponsiveContainer width="100%" height="100%">
         {type === "bar" ? (
-          <BarChart data={data} margin={{ top: 16, right: 16, left: 16, bottom: 0 }}>
+          <BarChart
+            data={data}
+            margin={{ top: 16, right: 16, left: 16, bottom: 0 }}
+          >
             <XAxis
               dataKey="label"
               axisLine={{ stroke: "#e2e8f0" }}
               tickLine={false}
               tick={{ fontSize: 10, fill: "#64748b" }}
             />
-            <YAxis hide domain={[0, "auto"]} />
+            <YAxis
+              dataKey="value"
+              axisLine={{ stroke: "#e2e8f0" }}
+              tickLine={false}
+              tick={{ fontSize: 10, fill: "#64748b" }}
+            />
             <Tooltip
               formatter={(value) => [value, "Valeur"]}
               cursor={{ fill: "rgba(226, 232, 240, 0.3)" }}
@@ -35,14 +42,22 @@ export default function Chart({
             <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} />
           </BarChart>
         ) : (
-          <LineChart data={data} margin={{ top: 16, right: 16, left: 16, bottom: 0 }}>
+          <LineChart
+            data={data}
+            margin={{ top: 16, right: 16, left: 16, bottom: 0 }}
+          >
             <XAxis
               dataKey="label"
               axisLine={{ stroke: "#e2e8f0" }}
               tickLine={false}
               tick={{ fontSize: 10, fill: "#64748b" }}
             />
-            <YAxis hide domain={[0, "auto"]} />
+            <YAxis
+              dataKey="value"
+              axisLine={{ stroke: "#e2e8f0" }}
+              tickLine={false}
+              tick={{ fontSize: 10, fill: "#64748b" }}
+            />
             <Tooltip formatter={(value) => [value, "Valeur"]} />
             <Line
               type="monotone"

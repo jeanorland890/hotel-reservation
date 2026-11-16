@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 const sizes = {
 	sm: "w-8 h-8 text-xs",
