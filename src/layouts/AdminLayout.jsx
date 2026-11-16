@@ -14,6 +14,7 @@ import {
   CreditCard,
   Settings,
   Bell,
+  Hotel,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -71,7 +72,7 @@ export default function AdminLayout() {
   ];
 
   const handleLogout = () => {
-    navigate("/login");
+    navigate("/auth/login");
   };
 
   return (
@@ -81,7 +82,9 @@ export default function AdminLayout() {
         className="bg-blanc border-r border-gris-clair shrink-0 h-full"
         title={
           <>
-            <Text variant="h2">HotelReserve</Text>
+            <Text variant="h2" className="flex items-center gap-1">
+              <Hotel className="text-bleu" /> Majordom
+            </Text>
             <Text className="text-[11px] text-gris">
               Gestion Hôtel et réservation
             </Text>

@@ -7,7 +7,7 @@ const labels = ["", "Faible", "Moyen", "Bon", "Fort"];
 const colors = ["", "bg-red-500", "bg-amber-500", "bg-lime-500", "bg-green-500"];
 
 // Le mot de passe est masqué avec des • (pas de type="password" natif, pas d'œil du navigateur)
-export default function Password({ value = "", onChange, label = "Mot de passe", showStrength = true }) {
+export default function Password({ value = "", onChange, label = "Mot de passe",placeholder="", showStrength = true }) {
   const [show, setShow] = useState(false);
   const s = score(value);
   const display = show ? value : "•".repeat(value.length);
@@ -26,6 +26,7 @@ export default function Password({ value = "", onChange, label = "Mot de passe",
         icon={<Lock className="w-4 h-4" />}
         value={display}
         onChange={handle}
+        placeholder={placeholder}
         right={
           <button type="button" onClick={() => setShow(!show)} className="text-indigo-600 flex items-center">
             {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

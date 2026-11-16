@@ -10,7 +10,7 @@ export default function EmailInput({ value, onChange, label = "Email", placehold
   return (
     <Input
       label={label}
-      icon={<Mail />}
+      icon={<Mail className='w-4 h-4' />}
       value={value}
       onChange={onChange}
       onBlur={() => setTouched(true)}

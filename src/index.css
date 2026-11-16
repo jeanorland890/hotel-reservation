@@ -1,23 +1,50 @@
 @import "tailwindcss";
 
 @theme {
-  --color-jaune: #FFD700;
-  --color-bleu: #2563EB;
-  --color-gris-charbon: #17212E;
-  --color-vert: #16A34A;
-  --color-rouge: #DC2626;
-  --color-orange: #EA580C;
-  --color-blanc: #FFFFFF;
+  --color-jaune: #ffd700;
+  --color-bleu: #2563eb;
+  --color-gris-charbon: #17212e;
+  --color-vert: #16a34a;
+  --color-rouge: #dc2626;
+  --color-orange: #ea580c;
+  --color-blanc: #ffffff;
   --color-noir: #000000;
-  --color-gris: #6B7280;
-  --color-gris-clair: #F3F4F6;
-  --color-gris-fonce: #1F2937;
-  --color-bleu-clair: #EFF6FF;
-  --color-rose: #DB2777;
-  --color-violet: #7C3AED;
-  --color-marron: #78350F;
+  --color-gris: #6b7280;
+  --color-gris-clair: #f3f4f6;
+  --color-gris-fonce: #1f2937;
+  --color-bleu-clair: #eff6ff;
+  --color-rose: #db2777;
+  --color-violet: #7c3aed;
+  --color-marron: #78350f;
 }
 
-*{
+* {
   box-sizing: border-box;
+  /* Support Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gris) var(--color-gris-clair);
+}
+
+/* Largeur et hauteur de la barre (Chrome, Edge, Safari) */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+/* Fond de la piste (Track) */
+*::-webkit-scrollbar-track {
+  background: var(--color-gris-clair);
+  border-radius: 9999px;
+}
+
+/* Poignée de défilement (Thumb) */
+*::-webkit-scrollbar-thumb {
+  background: #cbd5e1; /* Gris doux par défaut */
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+/* Poignée au survol (Hover) */
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-bleu);
 }

@@ -6,5 +6,17 @@ const rooms = [
   { number: 305, type: "Suite", price: 180, capacity: 4, status: "cleaning" },
 ];
 export default function App() {
-  return <div className="p-6"><Grid columns={3}>{rooms.map((r) => <RoomCard key={r.number} room={r} onBook={(x) => alert("Réserver " + x.number)} />)}</Grid></div>;
+  return (
+    <div className="p-6">
+      <Grid columns={3}>
+        {rooms.map((r) => (
+          <RoomCard
+            key={r.number}
+            room={r}
+            onBook={(x) => alert("Réserver " + x.number)}
+          />
+        ))}
+      </Grid>
+    </div>
+  );
 }

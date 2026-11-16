@@ -173,17 +173,22 @@ export default function DashboardPage() {
         {/* Section gauche (tableau et filtres) */}
         <div className="flex flex-col gap-5 flex-1">
           {/* Entete de section */}
-          <div className="flex justify-between items-center bg-blanc p-2 rounded-xl">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-blanc p-4 rounded-xl shadow-sm">
             <div className="flex items-center gap-4">
-              <Calendar />
+              <div className="p-2 bg-gray-100 rounded-lg text-gray-700">
+                <Calendar className="w-5 h-5" />
+              </div>
               <Text variant="h3">Réservations</Text>
             </div>
             <div className="flex items-center gap-4">
-              <SearchInput
-                className="w-70"
-                placeholder="Rechercher un nom, une chambre..."
-              />
-              <Button icon={<Plus />}>Ajouter</Button>
+              <SearchInput placeholder="Rechercher un nom, une chambre..." />
+              <Button
+                icon={<Plus className="w-4 h-4" />}
+                size="md"
+                className="whitespace-nowrap shrink-0"
+              >
+                Ajouter
+              </Button>
             </div>
           </div>
           {/* Tableau */}
