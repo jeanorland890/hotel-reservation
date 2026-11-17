@@ -180,16 +180,8 @@ export default function DashboardPage() {
               </div>
               <Text variant="h3">Réservations</Text>
             </div>
-            <div className="flex items-center gap-4">
-              <SearchInput placeholder="Rechercher un nom, une chambre..." />
-              <Button
-                icon={<Plus className="w-4 h-4" />}
-                size="md"
-                className="whitespace-nowrap shrink-0"
-              >
-                Ajouter
-              </Button>
-            </div>
+
+            <SearchInput placeholder="Rechercher un nom, une chambre ou un statut" />
           </div>
           {/* Tableau */}
           <Table columns={columns} rows={rows} />
