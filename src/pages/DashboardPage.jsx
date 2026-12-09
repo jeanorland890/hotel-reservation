@@ -4,7 +4,6 @@ import {
   PiggyBank,
   CircleArrowUpRightExit,
   Bed,
-  Plus,
   TrendingUp,
 } from "lucide-react";
 import Grid from "../components/Grid";
@@ -12,7 +11,6 @@ import Text from "../components/Text";
 import Card from "../components/Card";
 import Table from "../components/Table";
 import SearchInput from "../components/SearchInput";
-import Button from "../components/Button";
 import Badge from "../components/Badge";
 import Chart from "../components/Chart";
 import Select from "../components/Select";
