@@ -7,6 +7,10 @@ import SearchInput from "../components/SearchInput";
 import Button from "../components/Button";
 import Select from "../components/Select";
 import RoomCard from "../components/RoomCard";
+import AddChambre from "../components/chambres-forms/AddChambre";
+import EditChambre from "../components/chambres-forms/EditChambre";
+import DeleteChambre from "../components/chambres-forms/DeleteChambre";
+
 const roomTypeOptions = [
   { value: "all", label: "Toutes les types" },
   { value: "simple", label: "Simple" },
@@ -14,13 +18,21 @@ const roomTypeOptions = [
   { value: "familiale", label: "Familiale" },
   { value: "suite", label: "Suite" },
 ];
+
 const roomStatusOptions = [
   { value: "all", label: "Tous les statuts" },
   { value: "disponible", label: "Disponible" },
   { value: "occupee", label: "Occupée" },
   { value: "en_nettoyage", label: "En nettoyage" },
 ];
+
 export default function ChambrePage() {
+  const [vT, setVT] = useState("all");
+  const [vS, setVS] = useState("all");
+  const [openAdd, setOpenAdd] = useState(false);
+  const [editingChambre, setEditingChambre] = useState(null);
+  const [deletingChambre, setDeletingChambre] = useState(null);
+
   const items = [
     {
       id: 1,
@@ -34,7 +46,7 @@ export default function ChambrePage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          189
+          0
         </Text>
       ),
     },
@@ -50,7 +62,7 @@ export default function ChambrePage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          12
+          0
         </Text>
       ),
     },
@@ -66,7 +78,7 @@ export default function ChambrePage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          54
+          0
         </Text>
       ),
     },
@@ -82,24 +94,26 @@ export default function ChambrePage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          5
+          0
         </Text>
       ),
     },
   ];
-  const rooms = [
-    { number: 101, type: "Simple", price: 6000, capacity: 1, status: "free" },
-    { number: 204, type: "Double", price: 9500, capacity: 2, status: "busy" },
-    {
-      number: 305,
-      type: "Suite",
-      price: 18000,
-      capacity: 4,
-      status: "cleaning",
-    },
-  ];
-  const [vT, setVT] = useState("all");
-  const [vS, setVS] = useState("all");
+
+  const rooms = [];
+
+  const handleAddChambre = (_data) => {
+    setOpenAdd(false);
+  };
+
+  const handleEditChambre = (_id_chambre, _data) => {
+    setEditingChambre(null);
+  };
+
+  const handleDeleteChambre = (_chambre) => {
+    setDeletingChambre(null);
+  };
+
   return (
     <>
       {/* Section du titre et sous titre */}
@@ -153,6 +167,7 @@ export default function ChambrePage() {
                 icon={<Plus className="w-4 h-4" />}
                 size="md"
                 className="whitespace-nowrap shrink-0"
+                onClick={() => setOpenAdd(true)}
               >
                 Ajouter une chambre
               </Button>
@@ -162,10 +177,35 @@ export default function ChambrePage() {
         {/* Grille des chambres */}
         <Grid columns={3}>
           {rooms.map((r) => (
-            <RoomCard key={r.number} room={r} />
+            <RoomCard
+              key={r.id_chambre ?? r.numero_chambre}
+              room={r}
+              onEdit={() => setEditingChambre(r)}
+              onDelete={() => setDeletingChambre(r)}
+            />
           ))}
         </Grid>
       </div>
+
+      <AddChambre
+        open={openAdd}
+        onClose={() => setOpenAdd(false)}
+        onSubmit={handleAddChambre}
+      />
+
+      <EditChambre
+        open={Boolean(editingChambre)}
+        onClose={() => setEditingChambre(null)}
+        chambre={editingChambre}
+        onSubmit={handleEditChambre}
+      />
+
+      <DeleteChambre
+        open={Boolean(deletingChambre)}
+        onClose={() => setDeletingChambre(null)}
+        chambre={deletingChambre}
+        onConfirm={handleDeleteChambre}
+      />
     </>
   );
 }

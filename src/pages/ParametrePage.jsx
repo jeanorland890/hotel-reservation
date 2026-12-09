@@ -1,5 +1,5 @@
+import { useState } from "react";
 import Card from "../components/Card";
-import Grid from "../components/Grid";
 import Text from "../components/Text";
 import Input from "../components/Input";
 import { Hotel, MapPin } from "lucide-react";
@@ -7,53 +7,101 @@ import Button from "../components/Button";
 import Password from "../components/Password";
 
 export default function ParametrePage() {
+  const [hotelForm, setHotelForm] = useState({
+    nom: "",
+    adresse: "",
+  });
+
+  const [passwordForm, setPasswordForm] = useState({
+    ancienMotDePasse: "",
+    nouveauMotDePasse: "",
+    confirmerMotDePasse: "",
+  });
+
+  const handleHotelSubmit = (e) => {
+    e.preventDefault();
+  };
+
+  const handlePasswordSubmit = (e) => {
+    e.preventDefault();
+  };
+
   return (
     <>
       {/* Section du titre et sous titre */}
       <div className="mb-6">
         <Text variant="h2">Paramètres</Text>
         <Text variant="muted">
-          Configuration générale de l'Hôtel, de votre compte et des préférences
+          Configuration générale de l&apos;Hôtel, de votre compte et des préférences
         </Text>
       </div>
-      <div className="flex justify-between items-start gap-5">
+
+      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-start gap-5">
         <Card
-          title={<Text variant="h3">Informations de l'hôtel</Text>}
-          className="w-1/2"
+          title={<Text variant="h3">Informations de l&apos;hôtel</Text>}
+          className="w-full lg:w-1/2"
         >
-          <div className="space-y-3">
+          <form onSubmit={handleHotelSubmit} className="space-y-3">
             <Input
               label="Nom complet"
               placeholder="Nom de l'Hôtel"
               icon={<Hotel className="w-4 h-4" />}
-              value="Majordom"
-              disabled
+              value={hotelForm.nom}
+              onChange={(val) =>
+                setHotelForm((prev) => ({ ...prev, nom: val }))
+              }
             />
             <Input
               label="Adresse"
               placeholder="Adresse"
               icon={<MapPin className="w-4 h-4" />}
+              value={hotelForm.adresse}
+              onChange={(val) =>
+                setHotelForm((prev) => ({ ...prev, adresse: val }))
+              }
             />
-            <Button size="md" className="w-full">
+            <Button type="submit" size="md" className="w-full">
               Sauvegarder
             </Button>
-          </div>
+          </form>
         </Card>
+
         <Card
-          title={<Text variant="h3">Profil & Sécurité</Text>}
-          className="w-1/2"
+          title={<Text variant="h3">Profil &amp; Sécurité</Text>}
+          className="w-full lg:w-1/2"
         >
-          <div className="space-y-3">
-            <Password label="Ancien mot de passe" placeholder="••••••••" />
-            <Password label="Nouveau mot de passe" placeholder="••••••••" />
+          <form onSubmit={handlePasswordSubmit} className="space-y-3">
+            <Password
+              label="Ancien mot de passe"
+              placeholder="••••••••"
+              value={passwordForm.ancienMotDePasse}
+              onChange={(val) =>
+                setPasswordForm((prev) => ({ ...prev, ancienMotDePasse: val }))
+              }
+            />
+            <Password
+              label="Nouveau mot de passe"
+              placeholder="••••••••"
+              value={passwordForm.nouveauMotDePasse}
+              onChange={(val) =>
+                setPasswordForm((prev) => ({ ...prev, nouveauMotDePasse: val }))
+              }
+            />
             <Password
               label="Confirmer le mot de passe"
               placeholder="••••••••"
+              value={passwordForm.confirmerMotDePasse}
+              onChange={(val) =>
+                setPasswordForm((prev) => ({
+                  ...prev,
+                  confirmerMotDePasse: val,
+                }))
+              }
             />
-            <Button size="md" className="w-full">
+            <Button type="submit" size="md" className="w-full">
               Sauvegarder
             </Button>
-          </div>
+          </form>
         </Card>
       </div>
     </>

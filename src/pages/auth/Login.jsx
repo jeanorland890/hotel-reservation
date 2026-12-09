@@ -21,7 +21,7 @@ export default function Login() {
     >
       <div className="space-y-3">
         <EmailInput label="Adresse e-mail" />
-        <Password label="Mot de passe" />
+        <Password label="Mot de passe" placeholder="●●●●●●●●" />
         <div className="flex items-center justify-between">
           <Checkbox name="disabledOption" label="Se souvenir de moi" />
           <Link className="text-bleu" to="/auth/reset-password">

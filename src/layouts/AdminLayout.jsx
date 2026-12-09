@@ -6,7 +6,6 @@ import Avatar from "../components/Avatar";
 import Text from "../components/Text";
 import {
   LayoutDashboard,
-  CalendarCheck,
   Users,
   BedDouble,
   CalendarRange,
@@ -28,12 +27,6 @@ export default function AdminLayout() {
       icon: <LayoutDashboard className="w-5 h-5" />,
     },
     {
-      id: "disponibilite",
-      label: "Disponibilité",
-      path: "/disponibilite",
-      icon: <CalendarCheck className="w-5 h-5" />,
-    },
-    {
       id: "clients",
       label: "Clients",
       path: "/clients",
@@ -48,19 +41,19 @@ export default function AdminLayout() {
     {
       id: "planning",
       label: "Planning",
-      path: "/planning",
+      path: "/plannings",
       icon: <CalendarRange className="w-5 h-5" />,
     },
     {
       id: "reservation",
       label: "Réservation",
-      path: "/reservation",
+      path: "/reservations",
       icon: <BookmarkCheck className="w-5 h-5" />,
     },
     {
       id: "paiement",
       label: "Paiement",
-      path: "/paiement",
+      path: "/paiements",
       icon: <CreditCard className="w-5 h-5" />,
     },
     {
@@ -79,7 +72,7 @@ export default function AdminLayout() {
     <div className="h-screen overflow-hidden flex bg-gris-clair">
       {/* Barre latérale */}
       <Sidebar
-        className="bg-blanc border-r border-gris-clair shrink-0 h-full"
+        className="bg-blanc border-r border-gris/30 shrink-0 h-full"
         title={
           <>
             <Text variant="h2" className="flex items-center gap-1">
@@ -99,7 +92,7 @@ export default function AdminLayout() {
       {/* Conteneur principal (Navbar + Pages) */}
       <div className="flex-1 flex flex-col min-w-0 h-full">
         <Navbar
-          className="p-2 shrink-0 sticky top-0 z-10"
+          className="p-2 shrink-0 sticky border-b border-gris/30 top-0 z-10"
           right={
             <div className="flex items-center gap-4">
               {/* Bouton de notification */}
@@ -111,9 +104,6 @@ export default function AdminLayout() {
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rouge rounded-full"></span>
               </button>
-
-              {/* Séparateur vertical */}
-              <div className="h-6 w-px bg-gris-clair" />
 
               {/* Section Profil */}
               <Link

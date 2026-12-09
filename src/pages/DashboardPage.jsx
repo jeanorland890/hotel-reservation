@@ -14,11 +14,13 @@ import SearchInput from "../components/SearchInput";
 import Badge from "../components/Badge";
 import Chart from "../components/Chart";
 import Select from "../components/Select";
+
 const options = [
   { value: "revenus", label: "Revenus" },
   { value: "reservations", label: "Réservations" },
   { value: "clients", label: "Clients" },
 ];
+
 export default function DashboardPage() {
   const items = [
     {
@@ -33,7 +35,7 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          54
+          0
         </Text>
       ),
     },
@@ -49,7 +51,7 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          12
+          0
         </Text>
       ),
     },
@@ -65,7 +67,7 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          50 sur 80
+          0
         </Text>
       ),
     },
@@ -81,11 +83,12 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          20000 XOF
+          0 XOF
         </Text>
       ),
     },
   ];
+
   const columns = [
     { key: "id", label: "ID", sortable: true },
     { key: "client", label: "Client", sortable: true },
@@ -111,46 +114,11 @@ export default function DashboardPage() {
       ),
     },
   ];
-  const rows = [
-    {
-      id: "ID001",
-      client: "Marie Dupont",
-      room: 204,
-      arrival: "31 juil.2019",
-      status: "Arrivée",
-    },
-    {
-      id: "ID002",
-      client: "Jean Paul",
-      room: 101,
-      arrival: "31 juil.2025",
-      status: "En cours",
-    },
-    {
-      id: "ID003",
-      client: "Amina K.",
-      room: 305,
-      arrival: "31 juil.2015",
-      status: "Arrivée",
-    },
-    {
-      id: "ID004",
-      client: "Frejus K.",
-      room: 204,
-      arrival: "31 juil.2022",
-      status: "Réservée",
-    },
-  ];
-  const data = [
-    { label: "Lun", value: 12000 },
-    { label: "Mar", value: 18000 },
-    { label: "Mer", value: 9000 },
-    { label: "Jeu", value: 22000 },
-    { label: "Ven", value: 3000 },
-    { label: "Sam", value: 26000 },
-    { label: "Dim", value: 5000 },
-  ];
+
+  const rows = [];
+  const data = [];
   const [v, setV] = useState("revenus");
+
   return (
     <>
       {/* Section du titre et sous titre */}
@@ -197,19 +165,19 @@ export default function DashboardPage() {
             <div className="flex items-center justify-around">
               <div className="flex flex-col items-center gap-3">
                 <span className="bg-bleu/10 p-3 rounded-full w-15 h-15 flex items-center justify-center font-bold text-xl text-bleu">
-                  5
+                  0
                 </span>
                 <Text className="">Réservations</Text>
               </div>
               <div className="flex flex-col items-center gap-3">
                 <span className="bg-vert/10 p-3 rounded-full w-15 h-15 flex items-center justify-center font-bold text-xl text-vert">
-                  22
+                  0
                 </span>
                 <Text className="">Clients</Text>
               </div>
               <div className="flex flex-col items-center gap-3">
                 <span className="bg-gris-charbon/10 p-3 rounded-full w-15 h-15 flex items-center justify-center font-bold text-xl text-gris-charbon">
-                  20K
+                  0
                 </span>
                 <Text className="">Revenus</Text>
               </div>

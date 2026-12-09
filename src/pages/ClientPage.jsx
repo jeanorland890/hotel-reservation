@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Users, Star, UserPlus } from "lucide-react";
+import { Plus, Users, Star, UserPlus, User, Edit, Trash2 } from "lucide-react";
 import Grid from "../components/Grid";
 import Text from "../components/Text";
 import Card from "../components/Card";
@@ -8,12 +8,22 @@ import SearchInput from "../components/SearchInput";
 import Button from "../components/Button";
 import Badge from "../components/Badge";
 import Select from "../components/Select";
+import AddClient from "../components/clients-forms/AddClient";
+import EditClient from "../components/clients-forms/EditClient";
+import DeleteClient from "../components/clients-forms/DeleteClient";
+
 const options = [
   { value: "all", label: "Tous les clients" },
   { value: "en_sejour", label: "En séjour" },
   { value: "vip", label: "VIP" },
 ];
+
 export default function ClientPage() {
+  const [v, setV] = useState("all");
+  const [openAdd, setOpenAdd] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
+  const [deletingClient, setDeletingClient] = useState(null);
+
   const items = [
     {
       id: 1,
@@ -27,7 +37,7 @@ export default function ClientPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          189
+          0
         </Text>
       ),
     },
@@ -43,12 +53,28 @@ export default function ClientPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          12
+          0
         </Text>
       ),
     },
     {
       id: 3,
+      titleItem: (
+        <div className="flex gap-3 items-center">
+          <span className="bg-orange/10 flex items-center justify-center p-2 rounded-full">
+            <User className="w-6 h-6 text-orange" />
+          </span>{" "}
+          <Text>Clients en séjour</Text>
+        </div>
+      ),
+      priceItem: (
+        <Text variant="h2" className="text-right">
+          0
+        </Text>
+      ),
+    },
+    {
+      id: 4,
       titleItem: (
         <div className="flex gap-3 items-center">
           <span className="bg-jaune/10 flex items-center justify-center p-2 rounded-full">
@@ -59,14 +85,15 @@ export default function ClientPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          54
+          0
         </Text>
       ),
     },
   ];
+
   const columns = [
-    { key: "id", label: "ID", sortable: true },
-    { key: "client", label: "Client", sortable: true },
+    { key: "id_client", label: "ID", sortable: true },
+    { key: "nom_complet", label: "Client", sortable: true },
     {
       key: "email_tel",
       label: "Email & Téléphone",
@@ -78,57 +105,53 @@ export default function ClientPage() {
         </div>
       ),
     },
-    { key: "sejours", label: "Séjours", sortable: true },
-    { key: "last_sejours", label: "Dernier Séjour", sortable: true },
+    { key: "adresse", label: "Adresse", sortable: true },
+    { key: "nationalite", label: "Nationalité", sortable: true },
     {
-      key: "status",
+      key: "statut",
       label: "Statut",
       render: (r) => (
-        <Badge variant={r.status === "En séjour" ? "warning" : "info"}>
-          {r.status}
+        <Badge variant={r.statut === "en_sejour" ? "warning" : "info"}>
+          {r.statut === "vip" ? "VIP" : "En séjour"}
         </Badge>
       ),
     },
-  ];
-  const rows = [
     {
-      id: "ID001",
-      client: "Marie Dupont",
-      email: "marie.dupont@gmail.com",
-      telephone: "+229 01 45 45 45 45",
-      sejours: 3,
-      last_sejours: "31 juil. 2019",
-      status: "VIP",
-    },
-    {
-      id: "ID002",
-      client: "Jean Paul",
-      email: "jean.paul@gmail.com",
-      telephone: "+229 01 45 45 45 45",
-      sejours: 1,
-      last_sejours: "31 juil. 2025",
-      status: "En séjour",
-    },
-    {
-      id: "ID003",
-      client: "Amina K.",
-      email: "amina.k@gmail.com",
-      telephone: "+229 01 45 45 45 45",
-      sejours: 5,
-      last_sejours: "31 juil. 2015",
-      status: "VIP",
-    },
-    {
-      id: "ID004",
-      client: "Frejus K.",
-      email: "frejus.k@gmail.com",
-      telephone: "+229 01 45 45 45 45",
-      sejours: 2,
-      last_sejours: "31 juil. 2022",
-      status: "En séjour",
+      key: "actions",
+      label: "Actions",
+      render: (r) => (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Edit className="w-4 h-4 text-indigo-600" />}
+            onClick={() => setEditingClient(r)}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Trash2 className="w-4 h-4 text-red-600" />}
+            onClick={() => setDeletingClient(r)}
+          />
+        </div>
+      ),
     },
   ];
-  const [v, setV] = useState("all");
+
+  const rows = [];
+
+  const handleAddClient = (_data) => {
+    setOpenAdd(false);
+  };
+
+  const handleEditClient = (_id_client, _data) => {
+    setEditingClient(null);
+  };
+
+  const handleDeleteClient = (_client) => {
+    setDeletingClient(null);
+  };
+
   return (
     <>
       {/* Section du titre et sous titre */}
@@ -137,7 +160,7 @@ export default function ClientPage() {
         <Text variant="muted">Gestion de la base de données clients</Text>
       </div>
       {/* Grille des cartes de statistiques */}
-      <Grid columns={3} className="mb-6">
+      <Grid columns={4} className="mb-6">
         {items.map((item) => (
           <Card key={item.id} title={item.titleItem}>
             {item.priceItem}
@@ -175,6 +198,7 @@ export default function ClientPage() {
                 icon={<Plus className="w-4 h-4" />}
                 size="md"
                 className="whitespace-nowrap shrink-0"
+                onClick={() => setOpenAdd(true)}
               >
                 Ajouter un client
               </Button>
@@ -184,6 +208,26 @@ export default function ClientPage() {
         {/* Tableau */}
         <Table columns={columns} rows={rows} />
       </div>
+
+      <AddClient
+        open={openAdd}
+        onClose={() => setOpenAdd(false)}
+        onSubmit={handleAddClient}
+      />
+
+      <EditClient
+        open={Boolean(editingClient)}
+        onClose={() => setEditingClient(null)}
+        client={editingClient}
+        onSubmit={handleEditClient}
+      />
+
+      <DeleteClient
+        open={Boolean(deletingClient)}
+        onClose={() => setDeletingClient(null)}
+        client={deletingClient}
+        onConfirm={handleDeleteClient}
+      />
     </>
   );
 }

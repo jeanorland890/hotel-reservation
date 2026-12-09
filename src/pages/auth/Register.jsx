@@ -4,7 +4,6 @@ import EmailInput from "../../components/EmailInput";
 import Password from "../../components/Password";
 import { Link } from "react-router-dom";
 import Button from "../../components/Button";
-import Checkbox from "../../components/Checkbox";
 import Input from "../../components/Input";
 import { User } from "lucide-react";
 
@@ -26,8 +25,8 @@ export default function Register() {
           icon={<User className="w-4 h-4" />}
         />
         <EmailInput label="Adresse e-mail" />
-        <Password label="Mot de passe" placeholder="••••••••" />
-        <Password label="Confirmer le mot de passe" placeholder="••••••••" />
+        <Password label="Mot de passe" placeholder="●●●●●●●●" />
+        <Password label="Confirmer le mot de passe" placeholder="●●●●●●●●" />
         <Button size="md" className="w-full my-3">
           S'inscrire
         </Button>
