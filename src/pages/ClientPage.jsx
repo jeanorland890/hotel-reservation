@@ -1,43 +1,111 @@
-import { useState } from "react";
-import { Plus, Users, Star, UserPlus, User, Edit, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Plus,
+  Users,
+  UserCheck,
+  Crown,
+  Edit,
+  Trash2,
+} from "lucide-react";
 import Grid from "../components/Grid";
 import Text from "../components/Text";
 import Card from "../components/Card";
-import Table from "../components/Table";
 import SearchInput from "../components/SearchInput";
 import Button from "../components/Button";
-import Badge from "../components/Badge";
 import Select from "../components/Select";
-import AddClient from "../components/clients-forms/AddClient";
-import EditClient from "../components/clients-forms/EditClient";
-import DeleteClient from "../components/clients-forms/DeleteClient";
+import Table from "../components/Table";
+import Badge from "../components/Badge";
+import AddClient from "../components/client-forms/AddClient";
+import EditClient from "../components/client-forms/EditClient";
+import DeleteClient from "../components/client-forms/DeleteClient";
+import Toast, { useToast } from "../components/Toast";
+import { clientsApi } from "../services/hotelService";
 
-const options = [
-  { value: "all", label: "Tous les clients" },
+const statusFilterOptions = [
+  { value: "all", label: "Tous les statuts" },
   { value: "en_sejour", label: "En séjour" },
   { value: "vip", label: "VIP" },
 ];
 
+const statusBadgeMap = {
+  en_sejour: { variant: "info", label: "En séjour" },
+  vip: { variant: "warning", label: "VIP" },
+};
+
 export default function ClientPage() {
-  const [v, setV] = useState("all");
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [openAdd, setOpenAdd] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
 
-  const items = [
+  const { toasts, toast, close } = useToast();
+
+  const fetchClients = useCallback(async () => {
+    try {
+      const data = await clientsApi.list();
+      setClients(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast(err.message || "Erreur lors du chargement des clients", "error");
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    clientsApi
+      .list()
+      .then((data) => {
+        if (active) {
+          setClients(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          toast(err.message || "Erreur lors du chargement des clients", "error");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
+
+  const filteredClients = useMemo(() => {
+    return clients.filter((c) => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        String(c.nom_complet || "").toLowerCase().includes(q) ||
+        String(c.email || "").toLowerCase().includes(q) ||
+        String(c.telephone || "").toLowerCase().includes(q) ||
+        String(c.nationalite || "").toLowerCase().includes(q);
+      const matchStatus = statusFilter === "all" || c.statut === statusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [clients, searchQuery, statusFilter]);
+
+  const stats = useMemo(() => {
+    const total = clients.length;
+    const enSejour = clients.filter((c) => c.statut === "en_sejour").length;
+    const vip = clients.filter((c) => c.statut === "vip").length;
+    return { total, enSejour, vip };
+  }, [clients]);
+
+  const statsItems = [
     {
       id: 1,
       titleItem: (
         <div className="flex gap-3 items-center">
           <span className="bg-bleu/10 flex items-center justify-center p-2 rounded-full">
             <Users className="w-6 h-6 text-bleu" />
-          </span>{" "}
+          </span>
           <Text>Total clients</Text>
         </div>
       ),
-      priceItem: (
+      valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.total}
         </Text>
       ),
     },
@@ -46,14 +114,14 @@ export default function ClientPage() {
       titleItem: (
         <div className="flex gap-3 items-center">
           <span className="bg-vert/10 flex items-center justify-center p-2 rounded-full">
-            <Star className="w-6 h-6 text-vert" />
-          </span>{" "}
-          <Text>Clients fidèles (VIP)</Text>
+            <UserCheck className="w-6 h-6 text-vert" />
+          </span>
+          <Text>En séjour</Text>
         </div>
       ),
-      priceItem: (
+      valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.enSejour}
         </Text>
       ),
     },
@@ -61,31 +129,15 @@ export default function ClientPage() {
       id: 3,
       titleItem: (
         <div className="flex gap-3 items-center">
-          <span className="bg-orange/10 flex items-center justify-center p-2 rounded-full">
-            <User className="w-6 h-6 text-orange" />
-          </span>{" "}
-          <Text>Clients en séjour</Text>
-        </div>
-      ),
-      priceItem: (
-        <Text variant="h2" className="text-right">
-          0
-        </Text>
-      ),
-    },
-    {
-      id: 4,
-      titleItem: (
-        <div className="flex gap-3 items-center">
           <span className="bg-jaune/10 flex items-center justify-center p-2 rounded-full">
-            <UserPlus className="w-6 h-6 text-jaune" />
-          </span>{" "}
-          <Text>Nouveaux ce mois</Text>
+            <Crown className="w-6 h-6 text-jaune" />
+          </span>
+          <Text>Clients VIP</Text>
         </div>
       ),
-      priceItem: (
+      valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.vip}
         </Text>
       ),
     },
@@ -93,126 +145,155 @@ export default function ClientPage() {
 
   const columns = [
     { key: "id_client", label: "ID", sortable: true },
-    { key: "nom_complet", label: "Client", sortable: true },
-    {
-      key: "email_tel",
-      label: "Email & Téléphone",
-      sortable: true,
-      render: (r) => (
-        <div className="flex flex-col">
-          <span className="text-sm font-medium text-gray-900">{r.email}</span>
-          <span className="text-xs text-gray-500">{r.telephone}</span>
-        </div>
-      ),
-    },
-    { key: "adresse", label: "Adresse", sortable: true },
+    { key: "nom_complet", label: "Nom complet", sortable: true },
+    { key: "telephone", label: "Téléphone", sortable: true },
+    { key: "email", label: "Email", sortable: true },
     { key: "nationalite", label: "Nationalité", sortable: true },
+    { key: "adresse", label: "Adresse", sortable: true },
     {
       key: "statut",
       label: "Statut",
-      render: (r) => (
-        <Badge variant={r.statut === "en_sejour" ? "warning" : "info"}>
-          {r.statut === "vip" ? "VIP" : "En séjour"}
-        </Badge>
-      ),
+      render: (row) => {
+        const badge = statusBadgeMap[row.statut] || {
+          variant: "default",
+          label: row.statut,
+        };
+        return (
+          <Badge variant={badge.variant} dot>
+            {badge.label}
+          </Badge>
+        );
+      },
     },
     {
       key: "actions",
       label: "Actions",
-      render: (r) => (
+      render: (row) => (
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
             icon={<Edit className="w-4 h-4 text-indigo-600" />}
-            onClick={() => setEditingClient(r)}
+            onClick={() => setEditingClient(row)}
           />
           <Button
             variant="ghost"
             size="sm"
             icon={<Trash2 className="w-4 h-4 text-red-600" />}
-            onClick={() => setDeletingClient(r)}
+            onClick={() => setDeletingClient(row)}
           />
         </div>
       ),
     },
   ];
 
-  const rows = [];
-
-  const handleAddClient = (_data) => {
-    setOpenAdd(false);
+  const handleAddClient = async (data) => {
+    setLoading(true);
+    try {
+      await clientsApi.create(data);
+      await fetchClients();
+      setOpenAdd(false);
+      toast("Client ajouté avec succès", "success");
+    } catch (err) {
+      toast(err.message || "Erreur lors de l'ajout du client", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleEditClient = (_id_client, _data) => {
-    setEditingClient(null);
+  const handleEditClient = async (id_client, data) => {
+    setLoading(true);
+    try {
+      await clientsApi.update(id_client, data);
+      await fetchClients();
+      setEditingClient(null);
+      toast("Client modifié avec succès", "success");
+    } catch (err) {
+      toast(err.message || "Erreur lors de la modification du client", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDeleteClient = (_client) => {
-    setDeletingClient(null);
+  const handleDeleteClient = async (client) => {
+    if (!client?.id_client) return;
+    setLoading(true);
+    try {
+      await clientsApi.remove(client.id_client);
+      await fetchClients();
+      setDeletingClient(null);
+      toast("Client supprimé avec succès", "success");
+    } catch (err) {
+      toast(err.message || "Erreur lors de la suppression du client", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
-      {/* Section du titre et sous titre */}
+      <Toast toasts={toasts} onClose={close} />
+
       <div className="mb-6">
         <Text variant="h2">Clients</Text>
-        <Text variant="muted">Gestion de la base de données clients</Text>
+        <Text variant="muted">Gestion et suivi des clients de l'hôtel</Text>
       </div>
-      {/* Grille des cartes de statistiques */}
-      <Grid columns={4} className="mb-6">
-        {items.map((item) => (
+
+      <Grid columns={3} className="mb-6">
+        {statsItems.map((item) => (
           <Card key={item.id} title={item.titleItem}>
-            {item.priceItem}
+            {item.valueItem}
           </Card>
         ))}
       </Grid>
-      {/* Section du tableau et filtres */}
+
       <div className="flex flex-col gap-5">
-        {/* Entete de section */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-blanc p-4 rounded-xl shadow-sm">
-          {/* Partie Gauche : Titre + Icône */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-blanc p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-gray-100 rounded-lg text-gray-700">
               <Users className="w-5 h-5" />
             </div>
-            <Text variant="h3">Clients</Text>
+            <Text variant="h3">Liste des clients</Text>
           </div>
 
-          {/* Partie Droite : Recherche + Filtre + Action */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
-            {/* La barre de recherche prend l'espace disponible sur mobile/tablette et une largeur fixe sur grand écran */}
-            <div className="w-full sm:w-72">
-              <SearchInput placeholder="Rechercher un nom, un email ou un téléphone..." />
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Select
-                options={options}
-                value={v}
-                onChange={setV}
-                className="w-full sm:w-44"
+            <div className="w-full sm:w-64">
+              <SearchInput
+                onSearch={setSearchQuery}
+                placeholder="Rechercher nom, email, tél..."
               />
-
-              <Button
-                icon={<Plus className="w-4 h-4" />}
-                size="md"
-                className="whitespace-nowrap shrink-0"
-                onClick={() => setOpenAdd(true)}
-              >
-                Ajouter un client
-              </Button>
             </div>
+
+            <Select
+              options={statusFilterOptions}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              className="w-full sm:w-44"
+            />
+
+            <Button
+              icon={<Plus className="w-4 h-4" />}
+              size="md"
+              className="whitespace-nowrap shrink-0"
+              onClick={() => setOpenAdd(true)}
+            >
+              Ajouter un client
+            </Button>
           </div>
         </div>
-        {/* Tableau */}
-        <Table columns={columns} rows={rows} />
+
+        <Table
+          columns={columns}
+          rows={filteredClients}
+          empty="Aucun client trouvé"
+        />
       </div>
 
       <AddClient
         open={openAdd}
         onClose={() => setOpenAdd(false)}
         onSubmit={handleAddClient}
+        loading={loading}
       />
 
       <EditClient
@@ -220,6 +301,7 @@ export default function ClientPage() {
         onClose={() => setEditingClient(null)}
         client={editingClient}
         onSubmit={handleEditClient}
+        loading={loading}
       />
 
       <DeleteClient
@@ -227,6 +309,7 @@ export default function ClientPage() {
         onClose={() => setDeletingClient(null)}
         client={deletingClient}
         onConfirm={handleDeleteClient}
+        loading={loading}
       />
     </>
   );

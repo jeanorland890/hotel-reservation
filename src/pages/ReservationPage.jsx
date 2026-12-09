@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
   CalendarDays,
@@ -21,6 +21,12 @@ import Badge from "../components/Badge";
 import AddReservation from "../components/reservation-forms/AddReservation";
 import EditReservation from "../components/reservation-forms/EditReservation";
 import DeleteReservation from "../components/reservation-forms/DeleteReservation";
+import Toast, { useToast } from "../components/Toast";
+import {
+  reservationsApi,
+  clientsApi,
+  chambresApi,
+} from "../services/hotelService";
 
 const statusOptions = [
   { value: "all", label: "Tous les statuts" },
@@ -36,6 +42,10 @@ const statusBadgeMap = {
 };
 
 export default function ReservationPage() {
+  const [reservations, setReservations] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [chambres, setChambres] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -43,6 +53,125 @@ export default function ReservationPage() {
   const [openAdd, setOpenAdd] = useState(false);
   const [editingReservation, setEditingReservation] = useState(null);
   const [deletingReservation, setDeletingReservation] = useState(null);
+
+  const { toasts, toast, close } = useToast();
+
+  const fetchAllData = useCallback(async () => {
+    try {
+      const [resData, clientsData, chambresData] = await Promise.all([
+        reservationsApi.list(),
+        clientsApi.list(),
+        chambresApi.list(),
+      ]);
+      setReservations(Array.isArray(resData) ? resData : []);
+      setClients(Array.isArray(clientsData) ? clientsData : []);
+      setChambres(Array.isArray(chambresData) ? chambresData : []);
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors du chargement des réservations",
+        "error",
+      );
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      reservationsApi.list(),
+      clientsApi.list(),
+      chambresApi.list(),
+    ])
+      .then(([resData, clientsData, chambresData]) => {
+        if (!active) return;
+        setReservations(Array.isArray(resData) ? resData : []);
+        setClients(Array.isArray(clientsData) ? clientsData : []);
+        setChambres(Array.isArray(chambresData) ? chambresData : []);
+      })
+      .catch((err) => {
+        if (active) {
+          toast(
+            err.message || "Erreur lors du chargement des réservations",
+            "error",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
+
+  const clientOptions = useMemo(
+    () =>
+      clients.map((c) => ({
+        value: String(c.id_client),
+        label: c.nom_complet || `Client #${c.id_client}`,
+      })),
+    [clients],
+  );
+
+  const chambreOptions = useMemo(
+    () =>
+      chambres.map((ch) => ({
+        value: String(ch.id_chambre),
+        label: `Chambre ${ch.numero_chambre} (${ch.type})`,
+      })),
+    [chambres],
+  );
+
+  const clientsById = useMemo(() => {
+    const map = new Map();
+    for (const c of clients) {
+      map.set(Number(c.id_client), c);
+    }
+    return map;
+  }, [clients]);
+
+  const chambresById = useMemo(() => {
+    const map = new Map();
+    for (const ch of chambres) {
+      map.set(Number(ch.id_chambre), ch);
+    }
+    return map;
+  }, [chambres]);
+
+  const filteredReservations = useMemo(() => {
+    return reservations.filter((r) => {
+      const q = searchQuery.trim().toLowerCase();
+      const clientObj = r.client ?? clientsById.get(Number(r.id_client));
+      const chambreObj = r.chambre ?? chambresById.get(Number(r.id_chambre));
+      const clientName = String(clientObj?.nom_complet || "").toLowerCase();
+      const chambreNum = String(chambreObj?.numero_chambre || "").toLowerCase();
+      const idMatch = String(r.id_reservation || "").includes(q);
+
+      const matchSearch =
+        !q || clientName.includes(q) || chambreNum.includes(q) || idMatch;
+      const matchStatus = statusFilter === "all" || r.statut === statusFilter;
+      const matchStart = !startDate || String(r.date_arrivee || "") >= startDate;
+      const matchEnd = !endDate || String(r.date_depart || "") <= endDate;
+
+      return matchSearch && matchStatus && matchStart && matchEnd;
+    });
+  }, [
+    reservations,
+    searchQuery,
+    statusFilter,
+    startDate,
+    endDate,
+    clientsById,
+    chambresById,
+  ]);
+
+  const stats = useMemo(() => {
+    const total = reservations.length;
+    const confirmees = reservations.filter(
+      (r) => r.statut === "confirmee",
+    ).length;
+    const enAttente = reservations.filter(
+      (r) => r.statut === "en_attente",
+    ).length;
+    const annulees = reservations.filter((r) => r.statut === "annulee").length;
+    return { total, confirmees, enAttente, annulees };
+  }, [reservations]);
 
   const statsItems = [
     {
@@ -57,7 +186,7 @@ export default function ReservationPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.total}
         </Text>
       ),
     },
@@ -73,7 +202,7 @@ export default function ReservationPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.confirmees}
         </Text>
       ),
     },
@@ -89,7 +218,7 @@ export default function ReservationPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.enAttente}
         </Text>
       ),
     },
@@ -105,13 +234,11 @@ export default function ReservationPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.annulees}
         </Text>
       ),
     },
   ];
-
-  const reservations = [];
 
   const columns = [
     { key: "id_reservation", label: "ID", sortable: true },
@@ -119,13 +246,19 @@ export default function ReservationPage() {
       key: "client",
       label: "Client",
       sortable: true,
-      render: (row) => row.client?.nom_complet ?? row.id_client,
+      render: (row) =>
+        row.client?.nom_complet ??
+        clientsById.get(Number(row.id_client))?.nom_complet ??
+        row.id_client,
     },
     {
       key: "chambre",
       label: "Chambre",
       sortable: true,
-      render: (row) => row.chambre?.numero_chambre ?? row.id_chambre,
+      render: (row) =>
+        row.chambre?.numero_chambre ??
+        chambresById.get(Number(row.id_chambre))?.numero_chambre ??
+        row.id_chambre,
     },
     { key: "date_arrivee", label: "Arrivée", sortable: true },
     { key: "date_depart", label: "Départ", sortable: true },
@@ -172,21 +305,72 @@ export default function ReservationPage() {
     },
   ];
 
-  const handleAddReservation = (_data) => {
-    setOpenAdd(false);
+  const handleAddReservation = async (data) => {
+    setLoading(true);
+    try {
+      await reservationsApi.create({
+        ...data,
+        id_client: Number(data.id_client),
+        id_chambre: Number(data.id_chambre),
+        montant: Number(data.montant),
+      });
+      await fetchAllData();
+      setOpenAdd(false);
+      toast("Réservation créée avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la création de la réservation",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleEditReservation = (_id_reservation, _data) => {
-    setEditingReservation(null);
+  const handleEditReservation = async (id_reservation, data) => {
+    setLoading(true);
+    try {
+      await reservationsApi.update(id_reservation, {
+        ...data,
+        id_client: Number(data.id_client),
+        id_chambre: Number(data.id_chambre),
+        montant: Number(data.montant),
+      });
+      await fetchAllData();
+      setEditingReservation(null);
+      toast("Réservation modifiée avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la modification de la réservation",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDeleteReservation = (_reservation) => {
-    setDeletingReservation(null);
+  const handleDeleteReservation = async (reservation) => {
+    if (!reservation?.id_reservation) return;
+    setLoading(true);
+    try {
+      await reservationsApi.remove(reservation.id_reservation);
+      await fetchAllData();
+      setDeletingReservation(null);
+      toast("Réservation supprimée avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la suppression de la réservation",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
-      {/* Section du titre et sous-titre */}
+      <Toast toasts={toasts} onClose={close} />
+
       <div className="mb-6">
         <Text variant="h2">Réservations</Text>
         <Text variant="muted">
@@ -194,7 +378,6 @@ export default function ReservationPage() {
         </Text>
       </div>
 
-      {/* Grille des cartes de statistiques */}
       <Grid columns={4} className="mb-6">
         {statsItems.map((item) => (
           <Card key={item.id} title={item.titleItem}>
@@ -203,11 +386,8 @@ export default function ReservationPage() {
         ))}
       </Grid>
 
-      {/* Section du tableau et filtres */}
       <div className="flex flex-col gap-5">
-        {/* Entête de section */}
         <div className="flex flex-col gap-4 bg-blanc p-4 rounded-xl border border-slate-200 shadow-sm">
-          {/* Ligne haute : Titre + bouton principal */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-gray-100 rounded-lg text-gray-700">
@@ -226,7 +406,6 @@ export default function ReservationPage() {
             </Button>
           </div>
 
-          {/* Ligne basse : Recherche + Filtres */}
           <div className="flex items-center gap-3 pt-3 border-t border-slate-100">
             <div className="w-full sm:w-64">
               <SearchInput
@@ -257,10 +436,9 @@ export default function ReservationPage() {
           </div>
         </div>
 
-        {/* Tableau des réservations */}
         <Table
           columns={columns}
-          rows={reservations}
+          rows={filteredReservations}
           empty="Aucune réservation trouvée"
         />
       </div>
@@ -269,6 +447,9 @@ export default function ReservationPage() {
         open={openAdd}
         onClose={() => setOpenAdd(false)}
         onSubmit={handleAddReservation}
+        loading={loading}
+        clientOptions={clientOptions}
+        chambreOptions={chambreOptions}
       />
 
       <EditReservation
@@ -276,6 +457,9 @@ export default function ReservationPage() {
         onClose={() => setEditingReservation(null)}
         reservation={editingReservation}
         onSubmit={handleEditReservation}
+        loading={loading}
+        clientOptions={clientOptions}
+        chambreOptions={chambreOptions}
       />
 
       <DeleteReservation
@@ -283,6 +467,7 @@ export default function ReservationPage() {
         onClose={() => setDeletingReservation(null)}
         reservation={deletingReservation}
         onConfirm={handleDeleteReservation}
+        loading={loading}
       />
     </>
   );

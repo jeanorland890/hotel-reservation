@@ -1,35 +1,63 @@
 import Card from "./Card";
 import Badge from "./Badge";
 import Button from "./Button";
-import { Users } from "lucide-react";
+import { Edit, Trash2, Users } from "lucide-react";
 
-const status = {
-  free: ["success", "Disponible"],
-  busy: ["warning", "Occupée"],
-  cleaning: ["danger", "En nettoyage"],
+const statusMap = {
+  disponible: { badge: ["success", "Disponible"], isFree: true },
+  free: { badge: ["success", "Disponible"], isFree: true },
+  occupee: { badge: ["warning", "Occupée"], isFree: false },
+  busy: { badge: ["warning", "Occupée"], isFree: false },
+  en_nettoyage: { badge: ["danger", "En nettoyage"], isFree: false },
+  cleaning: { badge: ["danger", "En nettoyage"], isFree: false },
 };
 
-// room: { number, type, price, capacity, status }
-export default function RoomCard({ room, onBook }) {
-  const [variant, label] = status[room.status] || status.free;
+export default function RoomCard({ room, onBook, onEdit, onDelete }) {
+  const rawStatus = room?.statut ?? room?.status ?? "disponible";
+  const currentStatus = statusMap[rawStatus] || statusMap.disponible;
+  const [variant, label] = currentStatus.badge;
+
+  const numero = room?.numero_chambre ?? room?.number ?? "";
+  const type = room?.type ?? "";
+  const capacity = room?.capacite ?? room?.capacity ?? 0;
+  const price = room?.montant_nuit ?? room?.price ?? 0;
+
   return (
     <Card
-      title={`Chambre ${room.number}`}
-      subtitle={room.type}
+      title={`Chambre ${numero}`}
+      subtitle={type}
       actions={
-        <Badge variant={variant} dot>
-          {label}
-        </Badge>
+        <div className="flex items-center gap-1">
+          <Badge variant={variant} dot>
+            {label}
+          </Badge>
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Edit className="w-4 h-4 text-indigo-600" />}
+              onClick={() => onEdit(room)}
+            />
+          )}
+          {onDelete && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Trash2 className="w-4 h-4 text-red-600" />}
+              onClick={() => onDelete(room)}
+            />
+          )}
+        </div>
       }
       footer={
         <div className="flex items-center justify-between">
           <span className="font-semibold">
-            {room.price} XOF{" "}
+            {price} XOF{" "}
             <span className="text-xs font-normal text-slate-500">/ nuit</span>
           </span>
           <Button
             size="sm"
-            disabled={room.status !== "free"}
+            disabled={!currentStatus.isFree}
             onClick={() => onBook?.(room)}
           >
             Réserver
@@ -38,8 +66,8 @@ export default function RoomCard({ room, onBook }) {
       }
     >
       <p className="text-sm text-slate-600 flex items-center gap-1.5">
-        <Users className="w-4 h-4" /> {room.capacity} personne
-        {room.capacity > 1 ? "s" : ""}
+        <Users className="w-4 h-4" /> {capacity} personne
+        {Number(capacity) > 1 ? "s" : ""}
       </p>
     </Card>
   );

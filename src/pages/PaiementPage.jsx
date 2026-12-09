@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CreditCard,
   CheckCircle2,
@@ -17,6 +17,8 @@ import Table from "../components/Table";
 import Badge from "../components/Badge";
 import Confirmation from "../components/paiement-forms/Confirmation";
 import DeletePaiement from "../components/paiement-forms/DeletePaiement";
+import Toast, { useToast } from "../components/Toast";
+import { paiementsApi } from "../services/hotelService";
 
 const modeFilterOptions = [
   { value: "all", label: "Tous les modes" },
@@ -45,11 +47,68 @@ const statusBadgeMap = {
 };
 
 export default function PaiementPage() {
+  const [paiements, setPaiements] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [modeFilter, setModeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmingPaiement, setConfirmingPaiement] = useState(null);
   const [deletingPaiement, setDeletingPaiement] = useState(null);
+
+  const { toasts, toast, close } = useToast();
+
+  const fetchPaiements = useCallback(async () => {
+    try {
+      const data = await paiementsApi.list();
+      setPaiements(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast(err.message || "Erreur lors du chargement des paiements", "error");
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    paiementsApi
+      .list()
+      .then((data) => {
+        if (active) {
+          setPaiements(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          toast(
+            err.message || "Erreur lors du chargement des paiements",
+            "error",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
+
+  const filteredPaiements = useMemo(() => {
+    return paiements.filter((p) => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        String(p.reference || "").toLowerCase().includes(q) ||
+        String(p.id_paiement || "").includes(q) ||
+        String(p.id_reservation || "").includes(q);
+      const matchMode = modeFilter === "all" || p.mode === modeFilter;
+      const matchStatus = statusFilter === "all" || p.statut === statusFilter;
+      return matchSearch && matchMode && matchStatus;
+    });
+  }, [paiements, searchQuery, modeFilter, statusFilter]);
+
+  const stats = useMemo(() => {
+    const total = paiements.length;
+    const payes = paiements.filter((p) => p.statut === "paye").length;
+    const enAttente = paiements.filter((p) => p.statut === "en_attente").length;
+    const echoues = paiements.filter((p) => p.statut === "echoue").length;
+    return { total, payes, enAttente, echoues };
+  }, [paiements]);
 
   const statsItems = [
     {
@@ -64,7 +123,7 @@ export default function PaiementPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.total}
         </Text>
       ),
     },
@@ -80,7 +139,7 @@ export default function PaiementPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.payes}
         </Text>
       ),
     },
@@ -96,7 +155,7 @@ export default function PaiementPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.enAttente}
         </Text>
       ),
     },
@@ -112,13 +171,11 @@ export default function PaiementPage() {
       ),
       valueItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.echoues}
         </Text>
       ),
     },
   ];
-
-  const paiements = [];
 
   const columns = [
     { key: "id_paiement", label: "ID", sortable: true },
@@ -173,23 +230,54 @@ export default function PaiementPage() {
     },
   ];
 
-  const handleConfirmPaiement = (_id_paiement, _data) => {
-    setConfirmingPaiement(null);
+  const handleConfirmPaiement = async (id_paiement, data) => {
+    if (!id_paiement) return;
+    setLoading(true);
+    try {
+      await paiementsApi.update(id_paiement, {
+        ...data,
+        montant: Number(data.montant),
+      });
+      await fetchPaiements();
+      setConfirmingPaiement(null);
+      toast("Paiement mis à jour avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la mise à jour du paiement",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDeletePaiement = (_paiement) => {
-    setDeletingPaiement(null);
+  const handleDeletePaiement = async (paiement) => {
+    if (!paiement?.id_paiement) return;
+    setLoading(true);
+    try {
+      await paiementsApi.remove(paiement.id_paiement);
+      await fetchPaiements();
+      setDeletingPaiement(null);
+      toast("Paiement supprimé avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la suppression du paiement",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
-      {/* Section du titre et sous-titre */}
+      <Toast toasts={toasts} onClose={close} />
+
       <div className="mb-6">
         <Text variant="h2">Paiements</Text>
         <Text variant="muted">Gestion et suivi des paiements de l'hôtel</Text>
       </div>
 
-      {/* Grille des cartes de statistiques */}
       <Grid columns={4} className="mb-6">
         {statsItems.map((item) => (
           <Card key={item.id} title={item.titleItem}>
@@ -198,9 +286,7 @@ export default function PaiementPage() {
         ))}
       </Grid>
 
-      {/* Section du tableau et filtres */}
       <div className="flex flex-col gap-5">
-        {/* Entête de section */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-blanc p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-gray-100 rounded-lg text-gray-700">
@@ -233,10 +319,9 @@ export default function PaiementPage() {
           </div>
         </div>
 
-        {/* Tableau des paiements */}
         <Table
           columns={columns}
-          rows={paiements}
+          rows={filteredPaiements}
           empty="Aucun paiement trouvé"
         />
       </div>
@@ -246,6 +331,7 @@ export default function PaiementPage() {
         onClose={() => setConfirmingPaiement(null)}
         paiement={confirmingPaiement}
         onConfirm={handleConfirmPaiement}
+        loading={loading}
       />
 
       <DeletePaiement
@@ -253,6 +339,7 @@ export default function PaiementPage() {
         onClose={() => setDeletingPaiement(null)}
         paiement={deletingPaiement}
         onConfirm={handleDeletePaiement}
+        loading={loading}
       />
     </>
   );

@@ -8,6 +8,7 @@ const styles = {
 };
 
 // Hook : const { toasts, toast, close } = useToast();  toast("Message", "success")
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast(duration = 3000) {
   const [toasts, setToasts] = useState([]);
   const close = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), []);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, BedDouble, Package, Toolbox } from "lucide-react";
 import Grid from "../components/Grid";
 import Text from "../components/Text";
@@ -7,9 +7,16 @@ import SearchInput from "../components/SearchInput";
 import Button from "../components/Button";
 import Select from "../components/Select";
 import RoomCard from "../components/RoomCard";
-import AddChambre from "../components/chambres-forms/AddChambre";
-import EditChambre from "../components/chambres-forms/EditChambre";
-import DeleteChambre from "../components/chambres-forms/DeleteChambre";
+import AddChambre from "../components/chambre-forms/AddChambre";
+import EditChambre from "../components/chambre-forms/EditChambre";
+import DeleteChambre from "../components/chambre-forms/DeleteChambre";
+import AddReservation from "../components/reservation-forms/AddReservation";
+import Toast, { useToast } from "../components/Toast";
+import {
+  chambresApi,
+  clientsApi,
+  reservationsApi,
+} from "../services/hotelService";
 
 const roomTypeOptions = [
   { value: "all", label: "Toutes les types" },
@@ -27,11 +34,78 @@ const roomStatusOptions = [
 ];
 
 export default function ChambrePage() {
+  const [rooms, setRooms] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [vT, setVT] = useState("all");
   const [vS, setVS] = useState("all");
   const [openAdd, setOpenAdd] = useState(false);
   const [editingChambre, setEditingChambre] = useState(null);
   const [deletingChambre, setDeletingChambre] = useState(null);
+  const [bookingChambre, setBookingChambre] = useState(null);
+
+  const { toasts, toast, close } = useToast();
+
+  const fetchRooms = useCallback(async () => {
+    try {
+      const data = await chambresApi.list();
+      setRooms(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast(err.message || "Erreur lors du chargement des chambres", "error");
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([chambresApi.list(), clientsApi.list()])
+      .then(([roomsData, clientsData]) => {
+        if (!active) return;
+        setRooms(Array.isArray(roomsData) ? roomsData : []);
+        setClients(Array.isArray(clientsData) ? clientsData : []);
+      })
+      .catch((err) => {
+        if (active) {
+          toast(
+            err.message || "Erreur lors du chargement des données",
+            "error",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
+
+  const clientOptions = useMemo(
+    () =>
+      clients.map((c) => ({
+        value: String(c.id_client),
+        label: c.nom_complet || `Client #${c.id_client}`,
+      })),
+    [clients],
+  );
+
+  const filteredRooms = useMemo(() => {
+    return rooms.filter((r) => {
+      const matchSearch =
+        !searchQuery.trim() ||
+        String(r.numero_chambre || "")
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase());
+      const matchType = vT === "all" || r.type === vT;
+      const matchStatus = vS === "all" || r.statut === vS;
+      return matchSearch && matchType && matchStatus;
+    });
+  }, [rooms, searchQuery, vT, vS]);
+
+  const stats = useMemo(() => {
+    const total = rooms.length;
+    const disponibles = rooms.filter((r) => r.statut === "disponible").length;
+    const occupees = rooms.filter((r) => r.statut === "occupee").length;
+    const nettoyage = rooms.filter((r) => r.statut === "en_nettoyage").length;
+    return { total, disponibles, occupees, nettoyage };
+  }, [rooms]);
 
   const items = [
     {
@@ -40,13 +114,13 @@ export default function ChambrePage() {
         <div className="flex gap-3 items-center">
           <span className="bg-bleu/10 flex items-center justify-center p-2 rounded-full">
             <BedDouble className="w-6 h-6 text-bleu" />
-          </span>{" "}
+          </span>
           <Text>Total chambres</Text>
         </div>
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.total}
         </Text>
       ),
     },
@@ -56,13 +130,13 @@ export default function ChambrePage() {
         <div className="flex gap-3 items-center">
           <span className="bg-vert/10 flex items-center justify-center p-2 rounded-full">
             <Package className="w-6 h-6 text-vert" />
-          </span>{" "}
+          </span>
           <Text>Disponibles</Text>
         </div>
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.disponibles}
         </Text>
       ),
     },
@@ -72,13 +146,13 @@ export default function ChambrePage() {
         <div className="flex gap-3 items-center">
           <span className="bg-jaune/10 flex items-center justify-center p-2 rounded-full">
             <BedDouble className="w-6 h-6 text-jaune" />
-          </span>{" "}
+          </span>
           <Text>Occupées</Text>
         </div>
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.occupees}
         </Text>
       ),
     },
@@ -88,40 +162,106 @@ export default function ChambrePage() {
         <div className="flex gap-3 items-center">
           <span className="bg-rouge/10 flex items-center justify-center p-2 rounded-full">
             <Toolbox className="w-6 h-6 text-rouge" />
-          </span>{" "}
+          </span>
           <Text>En nettoyage / Maintenance</Text>
         </div>
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.nettoyage}
         </Text>
       ),
     },
   ];
 
-  const rooms = [];
-
-  const handleAddChambre = (_data) => {
-    setOpenAdd(false);
+  const handleAddChambre = async (data) => {
+    setLoading(true);
+    try {
+      await chambresApi.create({
+        ...data,
+        capacite: Number(data.capacite),
+        montant_nuit: Number(data.montant_nuit),
+      });
+      await fetchRooms();
+      setOpenAdd(false);
+      toast("Chambre ajoutée avec succès", "success");
+    } catch (err) {
+      toast(err.message || "Erreur lors de l'ajout de la chambre", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleEditChambre = (_id_chambre, _data) => {
-    setEditingChambre(null);
+  const handleEditChambre = async (id_chambre, data) => {
+    setLoading(true);
+    try {
+      await chambresApi.update(id_chambre, {
+        ...data,
+        capacite: Number(data.capacite),
+        montant_nuit: Number(data.montant_nuit),
+      });
+      await fetchRooms();
+      setEditingChambre(null);
+      toast("Chambre modifiée avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la modification de la chambre",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDeleteChambre = (_chambre) => {
-    setDeletingChambre(null);
+  const handleDeleteChambre = async (chambre) => {
+    if (!chambre?.id_chambre) return;
+    setLoading(true);
+    try {
+      await chambresApi.remove(chambre.id_chambre);
+      await fetchRooms();
+      setDeletingChambre(null);
+      toast("Chambre supprimée avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la suppression de la chambre",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBookReservation = async (data) => {
+    setLoading(true);
+    try {
+      await reservationsApi.create({
+        ...data,
+        id_client: Number(data.id_client),
+        id_chambre: Number(data.id_chambre ?? bookingChambre?.id_chambre),
+        montant: Number(data.montant),
+      });
+      await fetchRooms();
+      setBookingChambre(null);
+      toast("Réservation enregistrée avec succès", "success");
+    } catch (err) {
+      toast(
+        err.message || "Erreur lors de la création de la réservation",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
-      {/* Section du titre et sous titre */}
+      <Toast toasts={toasts} onClose={close} />
+
       <div className="mb-6">
         <Text variant="h2">Chambres</Text>
         <Text variant="muted">Gestion et état des chambres de l'hôtel</Text>
       </div>
-      {/* Grille des cartes de statistiques */}
+
       <Grid columns={4} className="mb-6">
         {items.map((item) => (
           <Card key={item.id} title={item.titleItem}>
@@ -129,11 +269,9 @@ export default function ChambrePage() {
           </Card>
         ))}
       </Grid>
-      {/* Section du tableau et filtres */}
+
       <div className="flex flex-col gap-5">
-        {/* Entete de section */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-blanc p-4 rounded-xl shadow-sm">
-          {/* Partie Gauche : Titre + Icône */}
           <div className="flex items-center gap-3">
             <div className="p-2 bg-gray-100 rounded-lg text-gray-700">
               <BedDouble className="w-5 h-5" />
@@ -141,11 +279,12 @@ export default function ChambrePage() {
             <Text variant="h3">Chambres</Text>
           </div>
 
-          {/* Partie Droite : Recherche + Filtre + Action */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
-            {/* La barre de recherche prend l'espace disponible sur mobile/tablette et une largeur fixe sur grand écran */}
             <div className="w-full sm:w-72">
-              <SearchInput placeholder="Rechercher une chambre par son numéro..." />
+              <SearchInput
+                onSearch={setSearchQuery}
+                placeholder="Rechercher une chambre par son numéro..."
+              />
             </div>
 
             <div className="flex items-center gap-3">
@@ -174,12 +313,13 @@ export default function ChambrePage() {
             </div>
           </div>
         </div>
-        {/* Grille des chambres */}
+
         <Grid columns={3}>
-          {rooms.map((r) => (
+          {filteredRooms.map((r) => (
             <RoomCard
               key={r.id_chambre ?? r.numero_chambre}
               room={r}
+              onBook={(room) => setBookingChambre(room)}
               onEdit={() => setEditingChambre(r)}
               onDelete={() => setDeletingChambre(r)}
             />
@@ -191,6 +331,7 @@ export default function ChambrePage() {
         open={openAdd}
         onClose={() => setOpenAdd(false)}
         onSubmit={handleAddChambre}
+        loading={loading}
       />
 
       <EditChambre
@@ -198,6 +339,7 @@ export default function ChambrePage() {
         onClose={() => setEditingChambre(null)}
         chambre={editingChambre}
         onSubmit={handleEditChambre}
+        loading={loading}
       />
 
       <DeleteChambre
@@ -205,6 +347,16 @@ export default function ChambrePage() {
         onClose={() => setDeletingChambre(null)}
         chambre={deletingChambre}
         onConfirm={handleDeleteChambre}
+        loading={loading}
+      />
+
+      <AddReservation
+        open={Boolean(bookingChambre)}
+        onClose={() => setBookingChambre(null)}
+        chambre={bookingChambre}
+        clientOptions={clientOptions}
+        onSubmit={handleBookReservation}
+        loading={loading}
       />
     </>
   );

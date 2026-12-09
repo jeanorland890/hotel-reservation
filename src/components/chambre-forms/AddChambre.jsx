@@ -17,29 +17,89 @@ const statusOptions = [
   { value: "en_nettoyage", label: "En nettoyage" },
 ];
 
+const capacityByType = {
+  simple: 1,
+  double: 2,
+  familiale: 4,
+  suite: 2,
+};
+
 const initialForm = {
   numero_chambre: "",
   type: "simple",
-  capacite: "",
+  capacite: "1",
   montant_nuit: "",
   statut: "disponible",
 };
 
+function formatRoomNumber(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.padStart(3, "0");
+}
+
 export default function AddChambre({ open, onClose, onSubmit, loading = false }) {
   const [form, setForm] = useState(initialForm);
+  const [errors, setErrors] = useState({});
 
   const handleChange = (field) => (val) => {
+    if (field === "type") {
+      const defaultCap = capacityByType[val] ?? 1;
+      setForm((prev) => ({
+        ...prev,
+        type: val,
+        capacite: String(defaultCap),
+      }));
+      setErrors((prev) => ({ ...prev, capacite: undefined }));
+      return;
+    }
+
+    if (field === "numero_chambre") {
+      const digits = String(val || "").replace(/\D/g, "");
+      setForm((prev) => ({ ...prev, numero_chambre: digits }));
+      setErrors((prev) => ({ ...prev, numero_chambre: undefined }));
+      return;
+    }
+
     setForm((prev) => ({ ...prev, [field]: val }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
   const handleClose = () => {
     setForm(initialForm);
+    setErrors({});
     onClose?.();
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit?.(form);
+    const nextErrors = {};
+    const formattedNumero = formatRoomNumber(form.numero_chambre);
+    const minCap = capacityByType[form.type] ?? 1;
+    const capNum = Number(form.capacite);
+    const rateNum = Number(form.montant_nuit);
+
+    if (!formattedNumero) {
+      nextErrors.numero_chambre = "Le numéro de chambre est obligatoire.";
+    }
+    if (!capNum || capNum < minCap) {
+      nextErrors.capacite = `La capacité minimale pour une chambre ${form.type} est de ${minCap} personne(s).`;
+    }
+    if (!rateNum || rateNum <= 0) {
+      nextErrors.montant_nuit = "Le montant par nuit est obligatoire.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    onSubmit?.({
+      ...form,
+      numero_chambre: formattedNumero,
+      capacite: String(capNum),
+      montant_nuit: String(rateNum),
+    });
   };
 
   return (
@@ -61,9 +121,10 @@ export default function AddChambre({ open, onClose, onSubmit, loading = false })
       <form id="add-chambre-form" onSubmit={handleSubmit} className="space-y-3">
         <Input
           label="Numéro de chambre"
-          placeholder="Ex: 101"
+          placeholder="Ex: 5 -> 005 ou 101"
           value={form.numero_chambre}
           onChange={handleChange("numero_chambre")}
+          error={errors.numero_chambre}
           required
         />
         <Select
@@ -79,6 +140,7 @@ export default function AddChambre({ open, onClose, onSubmit, loading = false })
           placeholder="Capacité"
           value={form.capacite}
           onChange={handleChange("capacite")}
+          error={errors.capacite}
           required
         />
         <Input
@@ -87,6 +149,7 @@ export default function AddChambre({ open, onClose, onSubmit, loading = false })
           placeholder="Montant par nuit"
           value={form.montant_nuit}
           onChange={handleChange("montant_nuit")}
+          error={errors.montant_nuit}
           required
         />
         <Select
