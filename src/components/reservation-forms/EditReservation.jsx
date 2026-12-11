@@ -5,7 +5,12 @@ import Select from "../Select";
 import DatePicker from "../DatePicker";
 import Button from "../Button";
 
-const statusOptions = [
+const editableStatusOptions = [
+  { value: "en_attente", label: "En attente" },
+  { value: "annulee", label: "Annulée" },
+];
+
+const allStatusOptions = [
   { value: "en_attente", label: "En attente" },
   { value: "confirmee", label: "Confirmée" },
   { value: "annulee", label: "Annulée" },
@@ -13,8 +18,8 @@ const statusOptions = [
 
 function computeNights(start, end) {
   if (!start || !end) return 0;
-  const d1 = new Date(start);
-  const d2 = new Date(end);
+  const d1 = new Date(`${String(start).slice(0, 10)}T00:00:00Z`);
+  const d2 = new Date(`${String(end).slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) return 0;
   const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
   return diff > 0 ? diff : 0;
@@ -29,6 +34,7 @@ export default function EditReservation({
   clientOptions = [],
   chambreOptions = [],
   chambres = [],
+  clients = [],
 }) {
   const isLocked = reservation?.statut === "confirmee";
 
@@ -57,23 +63,47 @@ export default function EditReservation({
   }, [reservation]);
 
   const selectedRoom = useMemo(() => {
-    if (reservation?.chambre && Number(reservation.chambre.id_chambre) === Number(form.id_chambre)) {
+    const found = chambres.find(
+      (c) => Number(c.id_chambre) === Number(form.id_chambre),
+    );
+    if (found) return found;
+    if (
+      reservation?.chambre &&
+      Number(reservation.chambre.id_chambre) === Number(form.id_chambre)
+    ) {
       return reservation.chambre;
     }
-    return (
-      chambres.find((c) => Number(c.id_chambre) === Number(form.id_chambre)) ||
-      null
-    );
+    return null;
   }, [reservation, chambres, form.id_chambre]);
+
+  const selectedClient = useMemo(() => {
+    const found = clients.find(
+      (c) => Number(c.id_client) === Number(form.id_client),
+    );
+    if (found) return found;
+    if (
+      reservation?.client &&
+      Number(reservation.client.id_client) === Number(form.id_client)
+    ) {
+      return reservation.client;
+    }
+    return null;
+  }, [reservation, clients, form.id_client]);
+
+  const isVipClient = selectedClient?.statut === "vip";
 
   useEffect(() => {
     if (isLocked) return;
     const nights = computeNights(form.date_arrivee, form.date_depart);
     const rate = Number(selectedRoom?.montant_nuit ?? selectedRoom?.price ?? 0);
     if (nights > 0 && rate > 0) {
-      setForm((prev) => ({ ...prev, montant: String(nights * rate) }));
+      const baseAmount = nights * rate;
+      const finalAmount = isVipClient
+        ? Math.round(baseAmount * 0.9)
+        : baseAmount;
+      setForm((prev) => ({ ...prev, montant: String(finalAmount) }));
     }
-  }, [form.date_arrivee, form.date_depart, selectedRoom, isLocked]);
+  }, [form.date_arrivee, form.date_depart, selectedRoom, isLocked, isVipClient]);
 
   const handleChange = (field) => (val) => {
     if (isLocked) return;
@@ -193,7 +223,11 @@ export default function EditReservation({
         )}
 
         <Input
-          label="Montant (calculé automatiquement)"
+          label={
+            isVipClient
+              ? "Montant (calculé automatiquement • VIP -10%)"
+              : "Montant (calculé automatiquement)"
+          }
           type="number"
           placeholder="Montant"
           value={form.montant}
@@ -204,7 +238,7 @@ export default function EditReservation({
 
         <Select
           label="Statut"
-          options={statusOptions}
+          options={isLocked ? allStatusOptions : editableStatusOptions}
           value={form.statut}
           onChange={handleChange("statut")}
           className="w-full"

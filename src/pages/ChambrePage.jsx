@@ -355,6 +355,7 @@ export default function ChambrePage() {
         onClose={() => setBookingChambre(null)}
         chambre={bookingChambre}
         clientOptions={clientOptions}
+        clients={clients}
         onSubmit={handleBookReservation}
         loading={loading}
       />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   PiggyBank,
@@ -14,6 +14,13 @@ import SearchInput from "../components/SearchInput";
 import Badge from "../components/Badge";
 import Chart from "../components/Chart";
 import Select from "../components/Select";
+import Toast, { useToast } from "../components/Toast";
+import {
+  chambresApi,
+  clientsApi,
+  paiementsApi,
+  reservationsApi,
+} from "../services/hotelService";
 
 const options = [
   { value: "revenus", label: "Revenus" },
@@ -21,7 +28,104 @@ const options = [
   { value: "clients", label: "Clients" },
 ];
 
+const SHORT_DAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+
+const statusBadgeMap = {
+  confirmee: { variant: "success", label: "Confirmée" },
+  en_attente: { variant: "warning", label: "En attente" },
+  annulee: { variant: "danger", label: "Annulée" },
+};
+
+function toDateStr(date) {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export default function DashboardPage() {
+  const [reservations, setReservations] = useState([]);
+  const [chambres, setChambres] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [paiements, setPaiements] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [v, setV] = useState("revenus");
+
+  const { toasts, toast, close } = useToast();
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      reservationsApi.list(),
+      chambresApi.list(),
+      clientsApi.list(),
+      paiementsApi.list(),
+    ])
+      .then(([resData, chambresData, clientsData, paiementsData]) => {
+        if (!active) return;
+        setReservations(Array.isArray(resData) ? resData : []);
+        setChambres(Array.isArray(chambresData) ? chambresData : []);
+        setClients(Array.isArray(clientsData) ? clientsData : []);
+        setPaiements(Array.isArray(paiementsData) ? paiementsData : []);
+      })
+      .catch((err) => {
+        if (active) {
+          toast(
+            err.message || "Erreur lors du chargement du tableau de bord",
+            "error",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
+
+  const todayStr = toDateStr(new Date());
+
+  const stats = useMemo(() => {
+    const arrivees = reservations.filter(
+      (r) =>
+        r.statut !== "annulee" &&
+        String(r.date_arrivee).slice(0, 10) === todayStr,
+    ).length;
+
+    const departs = reservations.filter(
+      (r) =>
+        r.statut !== "annulee" &&
+        String(r.date_depart).slice(0, 10) === todayStr,
+    ).length;
+
+    const chambresOccupees = chambres.filter(
+      (c) => c.statut === "occupee",
+    ).length;
+
+    const revenusAujourdhui = paiements
+      .filter(
+        (p) => p.statut === "paye" && toDateStr(p.created_at) === todayStr,
+      )
+      .reduce((sum, p) => sum + Number(p.montant || 0), 0);
+
+    const reservationsJour = reservations.filter(
+      (r) => toDateStr(r.created_at) === todayStr,
+    ).length;
+
+    const clientsJour = clients.filter(
+      (c) => toDateStr(c.created_at) === todayStr,
+    ).length;
+
+    return {
+      arrivees,
+      departs,
+      chambresOccupees,
+      revenusAujourdhui,
+      reservationsJour,
+      clientsJour,
+    };
+  }, [reservations, chambres, paiements, clients, todayStr]);
+
   const items = [
     {
       id: 1,
@@ -35,7 +139,7 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.arrivees}
         </Text>
       ),
     },
@@ -51,7 +155,7 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.departs}
         </Text>
       ),
     },
@@ -67,7 +171,7 @@ export default function DashboardPage() {
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0
+          {stats.chambresOccupees}
         </Text>
       ),
     },
@@ -78,12 +182,12 @@ export default function DashboardPage() {
           <span className="bg-jaune/10 flex items-center justify-center p-2 rounded-full">
             <PiggyBank className="w-6 h-6 text-jaune" />
           </span>{" "}
-          <Text>Revenus aujourd'hui</Text>
+          <Text>Revenus aujourd&apos;hui</Text>
         </div>
       ),
       priceItem: (
         <Text variant="h2" className="text-right">
-          0 XOF
+          {stats.revenusAujourdhui.toLocaleString("fr-FR")} XOF
         </Text>
       ),
     },
@@ -97,34 +201,87 @@ export default function DashboardPage() {
     {
       key: "status",
       label: "Statut",
-      render: (r) => (
-        <Badge
-          variant={
-            r.status === "Arrivée"
-              ? "success"
-              : r.status === "Réservée"
-                ? "info"
-                : r.status === "En cours"
-                  ? "warning"
-                  : "error"
-          }
-        >
-          {r.status}
-        </Badge>
-      ),
+      render: (r) => {
+        const badge = statusBadgeMap[r.rawStatut] || {
+          variant: "default",
+          label: r.status,
+        };
+        return (
+          <Badge variant={badge.variant} dot>
+            {badge.label}
+          </Badge>
+        );
+      },
     },
   ];
 
-  const rows = [];
-  const data = [];
-  const [v, setV] = useState("revenus");
+  const rows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return reservations
+      .map((r) => {
+        const badge = statusBadgeMap[r.statut] || { label: r.statut };
+        return {
+          id: r.id_reservation,
+          client: r.client?.nom_complet || `Client #${r.id_client}`,
+          room: r.chambre?.numero_chambre
+            ? `Chambre ${r.chambre.numero_chambre}`
+            : `#${r.id_chambre}`,
+          arrival: r.date_arrivee,
+          status: badge.label,
+          rawStatut: r.statut,
+        };
+      })
+      .filter((row) => {
+        if (!q) return true;
+        return (
+          row.client.toLowerCase().includes(q) ||
+          row.room.toLowerCase().includes(q) ||
+          row.status.toLowerCase().includes(q) ||
+          String(row.id).includes(q)
+        );
+      })
+      .slice(0, 8);
+  }, [reservations, searchQuery]);
+
+  const weeklyData = useMemo(() => {
+    const result = [];
+    const today = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dayStr = toDateStr(d);
+      const label = SHORT_DAYS[d.getDay()];
+
+      let value;
+      if (v === "revenus") {
+        value = paiements
+          .filter(
+            (p) => p.statut === "paye" && toDateStr(p.created_at) === dayStr,
+          )
+          .reduce((sum, p) => sum + Number(p.montant || 0), 0);
+      } else if (v === "reservations") {
+        value = reservations.filter(
+          (r) => toDateStr(r.created_at) === dayStr,
+        ).length;
+      } else {
+        value = clients.filter(
+          (c) => toDateStr(c.created_at) === dayStr,
+        ).length;
+      }
+
+      result.push({ label, value });
+    }
+    return result;
+  }, [v, paiements, reservations, clients]);
 
   return (
     <>
+      <Toast toasts={toasts} onClose={close} />
+
       {/* Section du titre et sous titre */}
       <div className="mb-6">
         <Text variant="h2">Tableau de bord</Text>
-        <Text variant="muted">Vue d'ensemble de votre hôtel</Text>
+        <Text variant="muted">Vue d&apos;ensemble de votre hôtel</Text>
       </div>
       {/* Grille des cartes de statistiques */}
       <Grid columns={4} className="mb-6">
@@ -135,7 +292,7 @@ export default function DashboardPage() {
         ))}
       </Grid>
       {/* Section du tableau , des activités du jour et stats hebdos */}
-      <div className="flex gap-5">
+      <div className="flex flex-col xl:flex-row gap-5">
         {/* Section gauche (tableau et filtres) */}
         <div className="flex flex-col gap-5 flex-1">
           {/* Entete de section */}
@@ -144,13 +301,20 @@ export default function DashboardPage() {
               <div className="p-2 bg-gray-100 rounded-lg text-gray-700">
                 <Calendar className="w-5 h-5" />
               </div>
-              <Text variant="h3">Réservations</Text>
+              <Text variant="h3">Réservations récentes</Text>
             </div>
 
-            <SearchInput placeholder="Rechercher un nom, une chambre ou un statut" />
+            <SearchInput
+              onSearch={setSearchQuery}
+              placeholder="Rechercher un nom, une chambre ou un statut"
+            />
           </div>
           {/* Tableau */}
-          <Table columns={columns} rows={rows} />
+          <Table
+            columns={columns}
+            rows={rows}
+            empty="Aucune réservation trouvée"
+          />
         </div>
         {/* Section droite (activites du jour et stats hebdos) */}
         <div className="flex flex-col gap-3">
@@ -165,21 +329,21 @@ export default function DashboardPage() {
             <div className="flex items-center justify-around">
               <div className="flex flex-col items-center gap-3">
                 <span className="bg-bleu/10 p-3 rounded-full w-15 h-15 flex items-center justify-center font-bold text-xl text-bleu">
-                  0
+                  {stats.reservationsJour}
                 </span>
                 <Text className="">Réservations</Text>
               </div>
               <div className="flex flex-col items-center gap-3">
                 <span className="bg-vert/10 p-3 rounded-full w-15 h-15 flex items-center justify-center font-bold text-xl text-vert">
-                  0
+                  {stats.clientsJour}
                 </span>
                 <Text className="">Clients</Text>
               </div>
               <div className="flex flex-col items-center gap-3">
-                <span className="bg-gris-charbon/10 p-3 rounded-full w-15 h-15 flex items-center justify-center font-bold text-xl text-gris-charbon">
-                  0
+                <span className="bg-gris-charbon/10 p-3 rounded-full min-w-15 h-15 px-3 flex items-center justify-center font-bold text-base text-gris-charbon">
+                  {stats.revenusAujourdhui.toLocaleString("fr-FR")}
                 </span>
-                <Text className="">Revenus</Text>
+                <Text className="">Revenus (XOF)</Text>
               </div>
             </div>
           </div>
@@ -196,7 +360,7 @@ export default function DashboardPage() {
                 onChange={setV}
               />
             </div>
-            <Chart data={data} type="bar" />
+            <Chart data={weeklyData} type="bar" />
           </div>
         </div>
       </div>

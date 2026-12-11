@@ -6,6 +6,7 @@ import {
   XCircle,
   Check,
   Trash2,
+  Eye,
 } from "lucide-react";
 import Grid from "../components/Grid";
 import Text from "../components/Text";
@@ -15,6 +16,7 @@ import Button from "../components/Button";
 import Select from "../components/Select";
 import Table from "../components/Table";
 import Badge from "../components/Badge";
+import Modal from "../components/Modal";
 import Confirmation from "../components/paiement-forms/Confirmation";
 import DeletePaiement from "../components/paiement-forms/DeletePaiement";
 import Toast, { useToast } from "../components/Toast";
@@ -52,6 +54,7 @@ export default function PaiementPage() {
   const [modeFilter, setModeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [viewingPaiement, setViewingPaiement] = useState(null);
   const [confirmingPaiement, setConfirmingPaiement] = useState(null);
   const [deletingPaiement, setDeletingPaiement] = useState(null);
 
@@ -91,11 +94,19 @@ export default function PaiementPage() {
   const filteredPaiements = useMemo(() => {
     return paiements.filter((p) => {
       const q = searchQuery.trim().toLowerCase();
+      const clientName = String(
+        p.reservation?.client?.nom_complet || "",
+      ).toLowerCase();
+      const chambreNum = String(
+        p.reservation?.chambre?.numero_chambre || "",
+      ).toLowerCase();
       const matchSearch =
         !q ||
         String(p.reference || "").toLowerCase().includes(q) ||
         String(p.id_paiement || "").includes(q) ||
-        String(p.id_reservation || "").includes(q);
+        String(p.id_reservation || "").includes(q) ||
+        clientName.includes(q) ||
+        chambreNum.includes(q);
       const matchMode = modeFilter === "all" || p.mode === modeFilter;
       const matchStatus = statusFilter === "all" || p.statut === statusFilter;
       return matchSearch && matchMode && matchStatus;
@@ -183,9 +194,21 @@ export default function PaiementPage() {
       key: "reservation",
       label: "Réservation",
       sortable: true,
-      render: (row) => row.id_reservation,
+      render: (row) => {
+        const client = row.reservation?.client?.nom_complet;
+        const chambre = row.reservation?.chambre?.numero_chambre;
+        if (client || chambre) {
+          return `#${row.id_reservation} • ${client || "Client"}${chambre ? ` (Ch. ${chambre})` : ""}`;
+        }
+        return `#${row.id_reservation}`;
+      },
     },
-    { key: "montant", label: "Montant", sortable: true },
+    {
+      key: "montant",
+      label: "Montant",
+      sortable: true,
+      render: (row) => `${Number(row.montant || 0).toLocaleString("fr-FR")} XOF`,
+    },
     {
       key: "mode",
       label: "Mode",
@@ -216,15 +239,25 @@ export default function PaiementPage() {
           <Button
             variant="ghost"
             size="sm"
-            icon={<Check className="w-4 h-4 text-emerald-600" />}
-            onClick={() => setConfirmingPaiement(row)}
+            icon={<Eye className="w-4 h-4 text-slate-600" />}
+            onClick={() => setViewingPaiement(row)}
           />
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Trash2 className="w-4 h-4 text-red-600" />}
-            onClick={() => setDeletingPaiement(row)}
-          />
+          {row.statut !== "paye" && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Check className="w-4 h-4 text-emerald-600" />}
+                onClick={() => setConfirmingPaiement(row)}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Trash2 className="w-4 h-4 text-red-600" />}
+                onClick={() => setDeletingPaiement(row)}
+              />
+            </>
+          )}
         </div>
       ),
     },
@@ -275,7 +308,9 @@ export default function PaiementPage() {
 
       <div className="mb-6">
         <Text variant="h2">Paiements</Text>
-        <Text variant="muted">Gestion et suivi des paiements de l'hôtel</Text>
+        <Text variant="muted">
+          Gestion et suivi des paiements de l&apos;hôtel
+        </Text>
       </div>
 
       <Grid columns={4} className="mb-6">
@@ -299,7 +334,7 @@ export default function PaiementPage() {
             <div className="w-full sm:w-64">
               <SearchInput
                 onSearch={setSearchQuery}
-                placeholder="Rechercher une référence ou ID..."
+                placeholder="Rechercher référence, client, chambre..."
               />
             </div>
 
@@ -341,6 +376,75 @@ export default function PaiementPage() {
         onConfirm={handleDeletePaiement}
         loading={loading}
       />
+
+      <Modal
+        open={Boolean(viewingPaiement)}
+        onClose={() => setViewingPaiement(null)}
+        title={`Détails du paiement #${viewingPaiement?.id_paiement ?? ""}`}
+        footer={
+          <Button variant="outline" onClick={() => setViewingPaiement(null)}>
+            Fermer
+          </Button>
+        }
+      >
+        {viewingPaiement && (
+          <div className="space-y-2.5 text-sm text-slate-700">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Réservation :</span>
+              <span className="font-medium">
+                #{viewingPaiement.id_reservation}
+              </span>
+            </div>
+            {viewingPaiement.reservation?.client?.nom_complet && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">Client :</span>
+                <span className="font-medium">
+                  {viewingPaiement.reservation.client.nom_complet}
+                </span>
+              </div>
+            )}
+            {viewingPaiement.reservation?.chambre?.numero_chambre && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">Chambre :</span>
+                <span className="font-medium">
+                  Chambre {viewingPaiement.reservation.chambre.numero_chambre}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-slate-500">Montant :</span>
+              <span className="font-semibold">
+                {Number(viewingPaiement.montant || 0).toLocaleString("fr-FR")} XOF
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Mode :</span>
+              <span className="font-medium">
+                {modeLabelMap[viewingPaiement.mode] || viewingPaiement.mode}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Référence :</span>
+              <span className="font-medium">
+                {viewingPaiement.reference || "—"}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Statut :</span>
+              <Badge
+                variant={
+                  (statusBadgeMap[viewingPaiement.statut] || {}).variant ||
+                  "default"
+                }
+                dot
+              >
+                {(statusBadgeMap[viewingPaiement.statut] || {}).label ||
+                  viewingPaiement.statut}
+              </Badge>
+            </div>
+          </div>
+        )}
+      </Modal>
     </>
   );
 }

@@ -5,10 +5,10 @@ import Select from "../Select";
 import DatePicker from "../DatePicker";
 import Button from "../Button";
 
-const statusOptions = [
-  { value: "en_attente", label: "En attente" },
-  { value: "confirmee", label: "Confirmée" },
-  { value: "annulee", label: "Annulée" },
+const modeOptions = [
+  { value: "mobile_money", label: "Mobile Money" },
+  { value: "carte_bancaire", label: "Carte bancaire" },
+  { value: "espece", label: "Espèce" },
 ];
 
 const initialForm = {
@@ -16,14 +16,14 @@ const initialForm = {
   id_chambre: "",
   date_arrivee: "",
   date_depart: "",
-  statut: "en_attente",
+  mode_paiement: "mobile_money",
   montant: "",
 };
 
 function computeNights(start, end) {
   if (!start || !end) return 0;
-  const d1 = new Date(start);
-  const d2 = new Date(end);
+  const d1 = new Date(`${String(start).slice(0, 10)}T00:00:00Z`);
+  const d2 = new Date(`${String(end).slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) return 0;
   const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
   return diff > 0 ? diff : 0;
@@ -37,6 +37,7 @@ export default function AddReservation({
   clientOptions = [],
   chambreOptions = [],
   chambres = [],
+  clients = [],
   chambre = null,
 }) {
   const [form, setForm] = useState(initialForm);
@@ -75,15 +76,28 @@ export default function AddReservation({
     );
   }, [chambre, chambres, form.id_chambre]);
 
+  const selectedClient = useMemo(
+    () =>
+      clients.find((c) => Number(c.id_client) === Number(form.id_client)) ||
+      null,
+    [clients, form.id_client],
+  );
+
+  const isVipClient = selectedClient?.statut === "vip";
+
   useEffect(() => {
     const nights = computeNights(form.date_arrivee, form.date_depart);
     const rate = Number(selectedRoom?.montant_nuit ?? selectedRoom?.price ?? 0);
     if (nights > 0 && rate > 0) {
-      setForm((prev) => ({ ...prev, montant: String(nights * rate) }));
-    } else if (!form.date_arrivee || !form.date_depart) {
+      const baseAmount = nights * rate;
+      const finalAmount = isVipClient
+        ? Math.round(baseAmount * 0.9)
+        : baseAmount;
+      setForm((prev) => ({ ...prev, montant: String(finalAmount) }));
+    } else {
       setForm((prev) => ({ ...prev, montant: "" }));
     }
-  }, [form.date_arrivee, form.date_depart, selectedRoom]);
+  }, [form.date_arrivee, form.date_depart, selectedRoom, isVipClient]);
 
   const handleChange = (field) => (val) => {
     setForm((prev) => ({ ...prev, [field]: val }));
@@ -196,7 +210,11 @@ export default function AddReservation({
         )}
 
         <Input
-          label="Montant (calculé automatiquement)"
+          label={
+            isVipClient
+              ? "Montant (calculé automatiquement • VIP -10%)"
+              : "Montant (calculé automatiquement)"
+          }
           type="number"
           placeholder="Montant"
           value={form.montant}
@@ -206,10 +224,10 @@ export default function AddReservation({
         />
 
         <Select
-          label="Statut"
-          options={statusOptions}
-          value={form.statut}
-          onChange={handleChange("statut")}
+          label="Mode de paiement prévu"
+          options={modeOptions}
+          value={form.mode_paiement}
+          onChange={handleChange("mode_paiement")}
           className="w-full"
         />
       </form>

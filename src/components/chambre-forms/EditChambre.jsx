@@ -13,6 +13,11 @@ const typeOptions = [
 
 const statusOptions = [
   { value: "disponible", label: "Disponible" },
+  { value: "en_nettoyage", label: "En nettoyage" },
+];
+
+const allStatusOptions = [
+  { value: "disponible", label: "Disponible" },
   { value: "occupee", label: "Occupée" },
   { value: "en_nettoyage", label: "En nettoyage" },
 ];
@@ -166,9 +171,12 @@ export default function EditChambre({
         />
         <Select
           label="Statut"
-          options={statusOptions}
+          options={
+            chambre?.statut === "occupee" ? allStatusOptions : statusOptions
+          }
           value={form.statut}
           onChange={handleChange("statut")}
+          disabled={chambre?.statut === "occupee"}
           className="w-full"
         />
       </form>

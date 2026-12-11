@@ -1,7 +1,7 @@
 const styles = {
-	h1: ["h1", "text-3xl font-bold text-slate-900"],
+	h1: ["h1", "text-3xl font-extrabold text-slate-900"],
 	h2: ["h2", "text-2xl font-semibold text-slate-900"],
-	h3: ["h3", "text-lg font-semibold text-slate-900"],
+	h3: ["h3", "text-lg font-bold text-slate-900"],
 	body: ["p", "text-base text-slate-700"],
 	muted: ["p", "text-sm text-slate-500"],
 	label: [

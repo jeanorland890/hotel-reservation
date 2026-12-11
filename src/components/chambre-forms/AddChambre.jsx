@@ -13,7 +13,6 @@ const typeOptions = [
 
 const statusOptions = [
   { value: "disponible", label: "Disponible" },
-  { value: "occupee", label: "Occupée" },
   { value: "en_nettoyage", label: "En nettoyage" },
 ];
 

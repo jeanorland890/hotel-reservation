@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Outlet, useNavigate, Link } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import Avatar from "../components/Avatar";
@@ -11,62 +10,51 @@ import {
   CalendarRange,
   BookmarkCheck,
   CreditCard,
-  Settings,
-  Bell,
-  Hotel,
 } from "lucide-react";
 
-export default function AdminLayout() {
-  const [a, setA] = useState("dash");
-  const navigate = useNavigate();
-  const items = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      path: "/",
-      icon: <LayoutDashboard className="w-5 h-5" />,
-    },
-    {
-      id: "clients",
-      label: "Clients",
-      path: "/clients",
-      icon: <Users className="w-5 h-5" />,
-    },
-    {
-      id: "chambres",
-      label: "Chambres",
-      path: "/chambres",
-      icon: <BedDouble className="w-5 h-5" />,
-    },
-    {
-      id: "planning",
-      label: "Planning",
-      path: "/plannings",
-      icon: <CalendarRange className="w-5 h-5" />,
-    },
-    {
-      id: "reservation",
-      label: "Réservation",
-      path: "/reservations",
-      icon: <BookmarkCheck className="w-5 h-5" />,
-    },
-    {
-      id: "paiement",
-      label: "Paiement",
-      path: "/paiements",
-      icon: <CreditCard className="w-5 h-5" />,
-    },
-    {
-      id: "parametres",
-      label: "Paramètres",
-      path: "/parametres",
-      icon: <Settings className="w-5 h-5" />,
-    },
-  ];
+const items = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    path: "/",
+    icon: <LayoutDashboard className="w-5 h-5" />,
+  },
+  {
+    id: "clients",
+    label: "Clients",
+    path: "/clients",
+    icon: <Users className="w-5 h-5" />,
+  },
+  {
+    id: "chambres",
+    label: "Chambres",
+    path: "/chambres",
+    icon: <BedDouble className="w-5 h-5" />,
+  },
+  {
+    id: "planning",
+    label: "Planning",
+    path: "/plannings",
+    icon: <CalendarRange className="w-5 h-5" />,
+  },
+  {
+    id: "reservation",
+    label: "Réservation",
+    path: "/reservations",
+    icon: <BookmarkCheck className="w-5 h-5" />,
+  },
+  {
+    id: "paiement",
+    label: "Paiement",
+    path: "/paiements",
+    icon: <CreditCard className="w-5 h-5" />,
+  },
+];
 
-  const handleLogout = () => {
-    navigate("/auth/login");
-  };
+export default function AdminLayout() {
+  const { pathname } = useLocation();
+  const activeItem =
+    items.find((it) => it.path === pathname)?.id ?? "dashboard";
 
   return (
     <div className="h-screen overflow-hidden flex bg-gris-clair">
@@ -75,8 +63,8 @@ export default function AdminLayout() {
         className="bg-blanc border-r border-gris/30 shrink-0 h-full"
         title={
           <>
-            <Text variant="h2" className="flex items-center gap-1">
-              <Hotel className="text-bleu" /> Majordom
+            <Text variant="h3" className="flex items-center gap-1">
+              <Avatar size="md" src="/logo.png" /> Reserv-Hotel
             </Text>
             <Text className="text-[11px] text-gris">
               Gestion Hôtel et réservation
@@ -84,9 +72,7 @@ export default function AdminLayout() {
           </>
         }
         items={items}
-        active={a}
-        onSelect={setA}
-        onLogout={handleLogout}
+        active={activeItem}
       />
 
       {/* Conteneur principal (Navbar + Pages) */}
@@ -95,21 +81,8 @@ export default function AdminLayout() {
           className="p-2 shrink-0 sticky border-b border-gris/30 top-0 z-10"
           right={
             <div className="flex items-center gap-4">
-              {/* Bouton de notification */}
-              <button
-                type="button"
-                className="p-2 rounded-lg text-marron bg-gris-clair hover:bg-blanc transition-colors relative"
-                title="Notifications"
-              >
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rouge rounded-full"></span>
-              </button>
-
               {/* Section Profil */}
-              <Link
-                className="flex items-center gap-3 cursor-pointer"
-                to="/parametres"
-              >
+              <div className="flex items-center gap-3">
                 <Avatar size="sm" src="/avatar1.jpg" />
 
                 <div className="flex flex-col text-left">
@@ -121,7 +94,7 @@ export default function AdminLayout() {
                   </Text>
                   <Text className="text-[11px] text-gris">Admin</Text>
                 </div>
-              </Link>
+              </div>
             </div>
           }
         />

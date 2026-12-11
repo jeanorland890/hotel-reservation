@@ -18,6 +18,7 @@ import Select from "../components/Select";
 import DatePicker from "../components/DatePicker";
 import Table from "../components/Table";
 import Badge from "../components/Badge";
+import Modal from "../components/Modal";
 import AddReservation from "../components/reservation-forms/AddReservation";
 import EditReservation from "../components/reservation-forms/EditReservation";
 import DeleteReservation from "../components/reservation-forms/DeleteReservation";
@@ -53,6 +54,7 @@ export default function ReservationPage() {
   const [openAdd, setOpenAdd] = useState(false);
   const [editingReservation, setEditingReservation] = useState(null);
   const [deletingReservation, setDeletingReservation] = useState(null);
+  const [viewingReservation, setViewingReservation] = useState(null);
 
   const { toasts, toast, close } = useToast();
 
@@ -107,6 +109,17 @@ export default function ReservationPage() {
         label: c.nom_complet || `Client #${c.id_client}`,
       })),
     [clients],
+  );
+
+  const availableChambreOptions = useMemo(
+    () =>
+      chambres
+        .filter((ch) => ch.statut === "disponible")
+        .map((ch) => ({
+          value: String(ch.id_chambre),
+          label: `Chambre ${ch.numero_chambre} (${ch.type})`,
+        })),
+    [chambres],
   );
 
   const chambreOptions = useMemo(
@@ -287,19 +300,24 @@ export default function ReservationPage() {
             variant="ghost"
             size="sm"
             icon={<Eye className="w-4 h-4 text-slate-600" />}
+            onClick={() => setViewingReservation(row)}
           />
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Edit className="w-4 h-4 text-indigo-600" />}
-            onClick={() => setEditingReservation(row)}
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Trash2 className="w-4 h-4 text-red-600" />}
-            onClick={() => setDeletingReservation(row)}
-          />
+          {row.statut !== "confirmee" && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Edit className="w-4 h-4 text-indigo-600" />}
+                onClick={() => setEditingReservation(row)}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Trash2 className="w-4 h-4 text-red-600" />}
+                onClick={() => setDeletingReservation(row)}
+              />
+            </>
+          )}
         </div>
       ),
     },
@@ -449,7 +467,9 @@ export default function ReservationPage() {
         onSubmit={handleAddReservation}
         loading={loading}
         clientOptions={clientOptions}
-        chambreOptions={chambreOptions}
+        chambreOptions={availableChambreOptions}
+        chambres={chambres}
+        clients={clients}
       />
 
       <EditReservation
@@ -460,6 +480,8 @@ export default function ReservationPage() {
         loading={loading}
         clientOptions={clientOptions}
         chambreOptions={chambreOptions}
+        chambres={chambres}
+        clients={clients}
       />
 
       <DeleteReservation
@@ -469,6 +491,66 @@ export default function ReservationPage() {
         onConfirm={handleDeleteReservation}
         loading={loading}
       />
+
+      <Modal
+        open={Boolean(viewingReservation)}
+        onClose={() => setViewingReservation(null)}
+        title={`Détails de la réservation #${viewingReservation?.id_reservation ?? ""}`}
+        footer={
+          <Button variant="outline" onClick={() => setViewingReservation(null)}>
+            Fermer
+          </Button>
+        }
+      >
+        {viewingReservation && (
+          <div className="space-y-2.5 text-sm text-slate-700">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Client :</span>
+              <span className="font-medium">
+                {viewingReservation.client?.nom_complet ??
+                  clientsById.get(Number(viewingReservation.id_client))
+                    ?.nom_complet ??
+                  `#${viewingReservation.id_client}`}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Chambre :</span>
+              <span className="font-medium">
+                Chambre{" "}
+                {viewingReservation.chambre?.numero_chambre ??
+                  chambresById.get(Number(viewingReservation.id_chambre))
+                    ?.numero_chambre ??
+                  viewingReservation.id_chambre}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Arrivée :</span>
+              <span className="font-medium">{viewingReservation.date_arrivee}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Départ :</span>
+              <span className="font-medium">{viewingReservation.date_depart}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Montant :</span>
+              <span className="font-semibold">{viewingReservation.montant} XOF</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Statut :</span>
+              <Badge
+                variant={
+                  (statusBadgeMap[viewingReservation.statut] || {}).variant ||
+                  "default"
+                }
+                dot
+              >
+                {(statusBadgeMap[viewingReservation.statut] || {}).label ||
+                  viewingReservation.statut}
+              </Badge>
+            </div>
+          </div>
+        )}
+      </Modal>
     </>
   );
 }

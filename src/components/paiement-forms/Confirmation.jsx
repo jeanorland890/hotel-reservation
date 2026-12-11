@@ -23,6 +23,8 @@ export default function Confirmation({
   onConfirm,
   loading = false,
 }) {
+  const isLocked = paiement?.statut === "paye";
+
   const [form, setForm] = useState({
     montant: "",
     mode: "mobile_money",
@@ -35,18 +37,20 @@ export default function Confirmation({
       setForm({
         montant: paiement.montant ?? "",
         mode: paiement.mode ?? "mobile_money",
-        statut: paiement.statut ?? "paye",
+        statut: paiement.statut === "paye" ? "paye" : "paye",
         reference: paiement.reference ?? "",
       });
     }
   }, [paiement]);
 
   const handleChange = (field) => (val) => {
+    if (isLocked) return;
     setForm((prev) => ({ ...prev, [field]: val }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (isLocked) return;
     onConfirm?.(paiement?.id_paiement, form);
   };
 
@@ -58,14 +62,21 @@ export default function Confirmation({
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            Annuler
+            Fermer
           </Button>
-          <Button type="submit" form="confirmation-paiement-form" loading={loading}>
-            Confirmer
-          </Button>
+          {!isLocked && (
+            <Button type="submit" form="confirmation-paiement-form" loading={loading}>
+              Confirmer
+            </Button>
+          )}
         </>
       }
     >
+      {isLocked && (
+        <p className="mb-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">
+          Ce paiement est déjà confirmé : il ne peut plus être modifié.
+        </p>
+      )}
       <form
         id="confirmation-paiement-form"
         onSubmit={handleSubmit}
@@ -77,6 +88,7 @@ export default function Confirmation({
           placeholder="Montant"
           value={form.montant}
           onChange={handleChange("montant")}
+          disabled={isLocked}
           required
         />
         <Select
@@ -85,6 +97,7 @@ export default function Confirmation({
           value={form.mode}
           onChange={handleChange("mode")}
           className="w-full"
+          disabled={isLocked}
         />
         <Select
           label="Statut"
@@ -92,12 +105,14 @@ export default function Confirmation({
           value={form.statut}
           onChange={handleChange("statut")}
           className="w-full"
+          disabled={isLocked}
         />
         <Input
           label="Référence"
           placeholder="Référence de transaction"
           value={form.reference}
           onChange={handleChange("reference")}
+          disabled={isLocked}
         />
       </form>
     </Modal>

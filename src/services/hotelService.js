@@ -23,7 +23,6 @@ export const reservationsApi = {
 
 export const paiementsApi = {
   list: () => api.get("/paiements"),
-  create: (data) => api.post("/paiements", data),
   update: (id, data) => api.patch(`/paiements/${id}`, data),
   remove: (id) => api.delete(`/paiements/${id}`),
 };
